@@ -37,6 +37,16 @@ const usage = `usage: keelnas [-j] COMMAND
   snapshot list SHARE | create SHARE | del SHARE NAME     (--lun: SHARE is a LUN)
   settings [--hourly N] [--daily N] [--weekly N]          (snapshots kept; 0 = none of that class)
   alert list
+  move token list | token add [--host H] [--allow IP] | token del ID   (this keelNAS as a source; the line is
+                                                          shown once)
+  move pair TOKEN | plan TOKEN [--pool P] [--snapshots all|none] [--items JSON]   (another keelNAS's data
+                                                          here: what it has; the pre-checks, nothing changed)
+  move start TOKEN [same flags] | list | status ID | finish ID | cancel ID | continue ID | forget ID
+  move pick TOKEN DATASET | browse ID [PATH]              (picked folders: a task on a snapshot of DATASET;
+                                                          its tree with sizes)
+  move select ID PATH… [--share S] [--pool P] [--owner U] | pick-start ID PATH… [same flags]   (the checks;
+                                                          the start. --owner: for owners not here)
+  move check ID | changes ID | rerun ID | resend ID PATH  (after a picked move; finish ID = 就这样)
   apply
   restore                                                 (only on fresh settings)
 -j prints the API's JSON.`
@@ -369,6 +379,8 @@ func (c *CLI) run(argv []string) error {
 			p += "?path=" + url.QueryEscape(a.pos[1])
 		}
 		return c.get(p, c.printFiles)
+	case "move":
+		return c.move(a, sub)
 	case "lun", "luns":
 		switch sub {
 		case "", "list":

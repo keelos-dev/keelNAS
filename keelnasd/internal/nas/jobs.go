@@ -80,13 +80,14 @@ func (s *Server) runningJob(dataset string) *Job {
 	return nil
 }
 
+// getJobs: the jobs here and the moves from another keelNAS (movedst.go, kind "move").
 func (s *Server) getJobs(r *http.Request) (any, error) {
-	return map[string]any{"jobs": s.jobList()}, nil
+	return map[string]any{"jobs": append(s.jobList(), s.moveJobs()...)}, nil
 }
 
 func (s *Server) getJob(r *http.Request) (any, error) {
 	id := r.PathValue("id")
-	for _, j := range s.jobList() {
+	for _, j := range append(s.jobList(), s.moveJobs()...) {
 		if j.ID == id {
 			return j, nil
 		}

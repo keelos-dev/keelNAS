@@ -441,7 +441,247 @@ const words = {
   "nas.hw.failed": "FAILING",
   "nas.hw.nosmart": "no SMART",
   "nas.hw.h.nvmelog": "NVMe health log (log page 2)",
-  "nas.hw.h.title": "{0}: health details"
+  "nas.hw.h.title": "{0}: health details",
+  "nas.tab.move": "Moving",
+  "nas.mv.old": "This keelNAS is too old to move data: upgrade it.",
+  "nas.mv.src": "Let another keelNAS fetch from here",
+  "nas.mv.srcwhat": "A token lets another keelNAS read this one's datasets over the LAN and move them over to itself. It can only read; the one thing it changes here is a snapshot of its own, kept until its move ends. Revoke the token when the move is done.",
+  "nas.mv.newtok": "New token",
+  "nas.mv.make": "Make",
+  "nas.mv.tokid": "Token",
+  "nas.mv.host": "Address",
+  "nas.mv.allow": "Allowed IP",
+  "nas.mv.created": "Made",
+  "nas.mv.any": "any",
+  "nas.mv.revoke": "Revoke",
+  "nas.mv.revokeq": "Revoke token {0}? It stops working at once; a move that uses it stops. With the last token the port closes.",
+  "nas.mv.notok": "No tokens.",
+  "nas.mv.openb": "open",
+  "nas.mv.closedb": "closed",
+  "nas.mv.listening": "Port {0} is listening, for the tokens below only.",
+  "nas.mv.closed": "Port {0} opens only while there is a token.",
+  "nas.mv.notlistening": "There is a token but port {0} is not listening: keelNAS tries again every minute.",
+  "nas.mv.allowhint": "Only this address of the other keelNAS is let in. Empty: any address.",
+  "nas.mv.hosthint": "The address the other keelNAS connects to. Empty: this keelNAS's LAN address.",
+  "nas.mv.line": "The token",
+  "nas.mv.lineonce": "This line is shown only now. Once this window is closed it cannot be shown again; if it is lost, revoke the token and make a new one.",
+  "nas.mv.linewhere": "Paste it on the other keelNAS: Moving → Move from another keelNAS → New move.",
+  "nas.mv.copy": "Copy",
+  "nas.mv.copied": "Copied.",
+  "nas.mv.copyhand": "This browser does not let the page copy: select the line and copy it by hand.",
+  "nas.mv.dst": "Move from another keelNAS",
+  "nas.mv.dstwhat": "This keelNAS fetches the data from the other one with a token made there (Moving → Let another keelNAS fetch from here). The other keelNAS only reads and keeps its data.",
+  "nas.mv.new": "New move",
+  "nas.mv.none": "No moves.",
+  "nas.mv.nopool": "Make a storage first: the data needs a place here.",
+  "nas.mv.source": "Source",
+  "nas.mv.ds": "Datasets",
+  "nas.mv.state": "State",
+  "nas.mv.progress": "Received",
+  "nas.mv.started": "Started",
+  "nas.mv.ended": "ended",
+  "nas.mv.details": "Details",
+  "nas.mv.s.running": "running",
+  "nas.mv.s.failed": "failed",
+  "nas.mv.s.received": "received: waiting for Finish",
+  "nas.mv.s.done": "finished",
+  "nas.mv.s.cancelled": "cancelled",
+  "nas.mv.p.snapshot": "snapshot on the source",
+  "nas.mv.p.estimate": "estimating",
+  "nas.mv.p.transfer": "receiving",
+  "nas.mv.p.settings": "users and settings",
+  "nas.mv.continue": "Continue",
+  "nas.mv.cancel": "Cancel move…",
+  "nas.mv.finish": "Finish…",
+  "nas.mv.forget": "Forget",
+  "nas.mv.cancelq": "Cancel the move from {0}?\n\nWhat was received here so far ({1}) is destroyed, and the source drops this move's snapshot. Users already made here stay.",
+  "nas.mv.finishq": "Finish the move from {0}?\n\n· The received datasets become normal ones here (read-write).\n· Shares here go live: {1}\n· iSCSI targets go live: {2}\n· The source deletes this move's snapshot; its data stays there.\n\nStop using these shares and iSCSI targets on the source first.",
+  "nas.mv.finishpw": "Afterwards these people must set a new password here: {0}",
+  "nas.mv.finished": "The move is finished.",
+  "nas.mv.viewtitle": "Move from {0}",
+  "nas.mv.from": "On the source",
+  "nas.mv.to": "Here",
+  "nas.mv.what": "Kind",
+  "nas.mv.size": "To send",
+  "nas.mv.bytes": "Received",
+  "nas.mv.of": "{0} of {1}",
+  "nas.mv.snapsnote": "Snapshots: the picked ones and the current content (a snapshot taken on the source at the start).",
+  "nas.mv.receivednote": "Everything is here, read-only and not shared yet. Finish makes it live.",
+  "nas.mv.notes": "Notes",
+  "nas.mv.pwlist": "These people must set a new password after the move (passwords do not move over): {0}",
+  "nas.mv.token": "Token of the other keelNAS",
+  "nas.mv.tokhint": "Made on the other keelNAS: Moving → Let another keelNAS fetch from here → New token. One line starting with kbk1.",
+  "nas.mv.pair": "Connect",
+  "nas.mv.other": "Another token",
+  "nas.mv.pools": "Storage there",
+  "nas.mv.poolfree": "{0} free of {1}",
+  "nas.mv.shares": "Shares there",
+  "nas.mv.mode": "Way",
+  "nas.mv.m.all": "Move everything",
+  "nas.mv.m.all.note": "The datasets with their history, shares, iSCSI volumes and users, as they are. Needs more free space here than what is sent.",
+  "nas.mv.m.files": "Pick files",
+  "nas.mv.m.files.note": "Tick folders and files; only their current content is copied.",
+  "nas.mv.soon": "coming",
+  "nas.mv.kind.share": "share {0}",
+  "nas.mv.kind.lun": "iSCSI {0}",
+  "nas.mv.kind.none": "not shared",
+  "nas.mv.unshared": "Not shared there (left by another system, for example): moved only when ticked.",
+  "nas.mv.rename": "New name",
+  "nas.mv.renamehint": "New name: empty keeps the name. The share's or iSCSI target's name changes with it.",
+  "nas.mv.snaps": "Snapshots",
+  "nas.mv.sall": "All history",
+  "nas.mv.snone": "Only the current content",
+  "nas.mv.spick": "Pick",
+  "nas.mv.snote": "The current content always moves: a snapshot is taken on the source when the move starts. Snapshots left out are not sent, nor the data only they hold.",
+  "nas.mv.npicked": "{0} of {1} snapshots",
+  "nas.mv.nsnaps": "{0} + current content",
+  "nas.mv.pool": "Into",
+  "nas.mv.check": "Check",
+  "nas.mv.start": "Start",
+  "nas.mv.stale": "The choice changed since the check: check again.",
+  "nas.mv.est": "To send {0} · needed here with a tenth kept free {1} · free here {2}",
+  "nas.mv.missing": "{0} missing",
+  "nas.mv.prob.clash": "Already here (rename the item or leave it out)",
+  "nas.mv.prob.uid": "User ids that are someone else here",
+  "nas.mv.prob.gid": "Group ids that are another group here",
+  "nas.mv.prob.space": "Not enough space",
+  "nas.mv.prob.other": "Other problems",
+  "nas.mv.okb": "ready",
+  "nas.mv.ok": "Nothing in the way: the move can start.",
+  "nas.mv.nottaken": "Not moved: {0}",
+  "nas.mv.items": "Items",
+  "nas.mv.s.selecting": "picking",
+  "nas.mv.p.changes": "comparing with the source",
+  "nas.mv.p.target snapshot": "snapshot here",
+  "nas.mv.p.delete": "deleting here",
+  "nas.mv.p.share": "making the share",
+  "nas.mv.p.check": "checking",
+  "nas.mv.f.sharethere": "Share there",
+  "nas.mv.f.noshare": "The other keelNAS has nothing to pick files from.",
+  "nas.mv.f.pickhint": "Pick one share. A snapshot of it is taken there now: the folders, their sizes and the files are all read from it, so what moves is the content of this moment; the share stays in use there.",
+  "nas.mv.f.open": "Read its folders",
+  "nas.mv.f.from": "From share {0} of {1}",
+  "nas.mv.f.tickhint": "Tick folders and files; a ticked folder takes everything below it. The other keelNAS counts the folder sizes; until it is done the move cannot start.",
+  "nas.mv.f.name": "Name",
+  "nas.mv.f.size": "Size",
+  "nas.mv.f.files": "Files",
+  "nas.mv.f.modified": "Modified",
+  "nas.mv.f.counting": "counting…",
+  "nas.mv.f.included": "included: the folder above is ticked",
+  "nas.mv.f.link": "(link)",
+  "nas.mv.f.empty": "Empty folder.",
+  "nas.mv.f.more": "Show {0} more ({1} not shown)",
+  "nas.mv.f.trunc": "Only the first {0} entries of this folder are listed: tick the folder to take all of it.",
+  "nas.mv.f.line": "Selected {0} · free here {1} · needed {2} (selected + 5 %)",
+  "nas.mv.f.into": "Into share",
+  "nas.mv.f.newshare": "a new share",
+  "nas.mv.f.newname": "Name of the new share",
+  "nas.mv.f.owner": "Owner of files whose owner is not a user here",
+  "nas.mv.f.ownerhint": "A file keeps its owner when a user of the same name is here; the others get this user.",
+  "nas.mv.f.choose": "– choose –",
+  "nas.mv.f.keepopen": "The move waits in the list while you pick (Details opens this again). Cancel lets the other keelNAS delete its snapshot.",
+  "nas.mv.f.est": "Selected {0} · needed here with 5 % kept free {1} · free here {2}",
+  "nas.mv.f.tonew": "Into a new share {0}",
+  "nas.mv.f.toold": "Into the share {0} that is here",
+  "nas.mv.f.tohere": "share {0} here",
+  "nas.mv.f.tonewhere": "share {0} here (new)",
+  "nas.mv.f.ownerline": "files whose owner is not here: {0}",
+  "nas.mv.f.item": "Ticked",
+  "nas.mv.f.dir": "folder",
+  "nas.mv.f.file": "file",
+  "nas.mv.f.prob.counting": "Still counting",
+  "nas.mv.f.prob.space": "Not enough space",
+  "nas.mv.f.prob.share": "The share here",
+  "nas.mv.f.prob.owner": "Owner",
+  "nas.mv.f.prob.item": "Ticked items",
+  "nas.mv.f.ok": "Nothing in the way: the files can be copied.",
+  "nas.mv.f.over": "Already in share {0} here: what has the same name in these is overwritten.",
+  "nas.mv.f.oversure": "Overwrite what has the same name",
+  "nas.mv.f.overdone": "Already in share {0} before the move (same names overwritten): {1}",
+  "nas.mv.f.st.done": "here",
+  "nas.mv.f.st.now": "copying",
+  "nas.mv.f.st.broken": "broken off: goes on from where it stopped",
+  "nas.mv.f.st.wait": "waiting",
+  "nas.mv.f.resumed": "went on {0}×",
+  "nas.mv.f.rerunning": "Running again: {0}",
+  "nas.mv.f.keepnote": "Do not change the files of these folders here before Finish: running again overwrites or deletes them (the snapshot it takes here first keeps them).",
+  "nas.mv.f.check": "Check",
+  "nas.mv.f.checked": "Checked {0}: every ticked item is here as in the source's snapshot.",
+  "nas.mv.f.checkbad": "Checked {0}: some items differ from the source's snapshot.",
+  "nas.mv.f.nf": "{0} files · {1}",
+  "nas.mv.f.diff": "{0} differences",
+  "nas.mv.f.andmore": "… and {0} more",
+  "nas.mv.f.resend": "Resend this item",
+  "nas.mv.f.changes": "Changed on the source since its snapshot",
+  "nas.mv.f.same": "The source and here are the same.",
+  "nas.mv.f.c.added": "Added",
+  "nas.mv.f.c.modified": "Changed",
+  "nas.mv.f.c.deleted": "Deleted",
+  "nas.mv.f.c.moved_out": "Moved out of the ticked folders",
+  "nas.mv.f.c.count": "{0} · {1}",
+  "nas.mv.f.deletednote": "running again deletes these here",
+  "nas.mv.f.movednote": "These are still on the source (where they are now is shown), only outside what was ticked. Running again deletes them here. To keep them, tick the folder they are in now and move it too, or leave it so and finish.",
+  "nas.mv.f.now": "now {0}",
+  "nas.mv.f.tree": "with everything below",
+  "nas.mv.f.dropped": "{0} files reported as changed were only read (same status change time): left out.",
+  "nas.mv.f.rerun": "Run again…",
+  "nas.mv.f.recheck": "Check again",
+  "nas.mv.f.finish": "Leave it so: finish…",
+  "nas.mv.f.rerunq": "Run the move from {0} again?\n\n· A snapshot of share {1} is taken here first: what is overwritten or deleted can be found in it again.\n· {2} files and folders are fetched from the source ({3}).\n· {4} are deleted here.\n\nThen everything is checked again.",
+  "nas.mv.f.finishq": "Finish the move from {0}?\n\nThe other keelNAS deletes this move's snapshot. The files here stay as they are, in share {1}; nothing more is fetched.",
+  "nas.mv.f.cancelq": "Cancel the move from {0}?\n\nNothing more is fetched, and the other keelNAS deletes this move's snapshot. The files already copied here ({1}) stay in share {2}.",
+  "nas.mv.f.dropq": "Stop picking files from {0}?\n\nThe other keelNAS deletes the snapshot taken for it. Nothing was copied.",
+  "nas.mv.f.runs": "Run again {0}×",
+  "nas.mv.f.heresnaps": "Snapshots taken here before running again (among the share's snapshots): {0}",
+  "nas.mv.f.ckok": "same",
+  "nas.mv.f.hereonly": "Only here, not in the source's snapshot: {0} files · {1}. They were here before (or were added here); that is no difference, and running again does not delete them.",
+  "nas.mv.f.hereonlyn": "{0} only here",
+  "nas.mv.f.srcsnap": "The source's snapshot of this move holds {0} there; it stays until Finish.",
+  "nas.mv.f.srcsnapold": "The source's snapshot of this move held {0} there ({1}); the other keelNAS does not answer now.",
+  "nas.mv.f.srcsnapunk": "How much the source's snapshot holds is not known: the other keelNAS does not answer.",
+  "nas.mv.f.rerunbytes": "Fetched by running again: {0}",
+  "nas.mv.msg.item.unknown": "The source has no dataset {0} to move.",
+  "nas.mv.msg.item.twice": "{0} is in the list twice.",
+  "nas.mv.msg.item.rename": "New name {0}: lower-case letters, digits, - and _, a letter first, at most 32.",
+  "nas.mv.msg.item.snapshots": "Snapshots: all, none or picked.",
+  "nas.mv.msg.item.nothing": "Nothing to move.",
+  "nas.mv.msg.snapshot.unknown": "{0} has no snapshot {1}.",
+  "nas.mv.msg.dataset.exists": "Dataset {0} is here already: rename this item or leave it out.",
+  "nas.mv.msg.share.exists": "Share {0} is here already: rename this item or leave it out.",
+  "nas.mv.msg.iscsi.exists": "iSCSI target {0} is here already ({1}): rename this item or leave it out.",
+  "nas.mv.msg.iscsi.volume": "The iSCSI target's volume would be {0}, not {1}.",
+  "nas.mv.msg.uid.name": "User {0} is uid {1} on the source and uid {2} here.",
+  "nas.mv.msg.uid.id": "Uid {0} is {1} on the source and {2} here.",
+  "nas.mv.msg.gid.name": "Group {0} is gid {1} on the source and gid {2} here.",
+  "nas.mv.msg.gid.id": "Gid {0} is group {1} on the source and {2} here.",
+  "nas.mv.msg.space.all": "Not enough space on {0}: {1} to send, {2} with a tenth kept free, {3} free: {4} missing.",
+  "nas.mv.msg.note.keelauthuser": "keelAuth user {0} (uid {1}) is not on this keelNAS: connect it to the same keelAuth.",
+  "nas.mv.msg.note.keelauthgrp": "keelAuth group {0} (gid {1}) is not on this keelNAS: connect it to the same keelAuth.",
+  "nas.mv.msg.note.unknownnames": "Share {0} names {1}, unknown here: they get in only once they exist here.",
+  "nas.mv.msg.task.exists": "{0} is here already: left as it is.",
+  "nas.mv.msg.note.srckept": "The source kept {0}@{1}: {2}",
+  "nas.mv.msg.note.snapstays": "{0}@{1} stays here: {2}",
+  "nas.mv.msg.note.dsstays": "{0} stays: {1}",
+  "nas.mv.msg.note.apply": "Applying the settings: {0}",
+  "nas.mv.msg.pick.badpath": "Bad path {0}: tick folders or files below the share's top.",
+  "nas.mv.msg.pick.nothing": "Nothing ticked.",
+  "nas.mv.msg.pick.tree": "{0}: {1}",
+  "nas.mv.msg.pick.unknown": "The source's snapshot has no {0}.",
+  "nas.mv.msg.pick.counting": "The other keelNAS is still counting the sizes: start when every ticked folder has its size.",
+  "nas.mv.msg.pick.sharebad": "Share {0}: {1}",
+  "nas.mv.msg.pick.sharename": "Bad share name {0}: lower-case letters, digits, - and _, a letter first, at most 32.",
+  "nas.mv.msg.pick.nopool": "No storage {0} here for the new share.",
+  "nas.mv.msg.pick.dsexists": "Dataset {0} is here already: give the share another name.",
+  "nas.mv.msg.pick.noowner": "Choose the user here who gets the files whose owner is not a user here.",
+  "nas.mv.msg.pick.ownerbad": "There is no user {0} here.",
+  "nas.mv.msg.pick.space": "Not enough space: {0} ticked, {1} with 5 % kept free, {2} free: {3} missing.",
+  "nas.mv.msg.pick.over": "{0} is already in share {1}: what has the same name is overwritten.",
+  "nas.mv.msg.pick.keep": "Do not change the files of these folders here before Finish: running again overwrites or deletes them (the snapshot it takes here first keeps them).",
+  "nas.mv.msg.pick.acl": "{0} permission entries for people who are not on this keelNAS were left out: {1}",
+  "nas.mv.msg.pick.notdeleted": "Not deleted {0}: {1}",
+  "nas.mv.msg.check.missing": "missing here: {0}",
+  "nas.mv.msg.check.type": "{0} is a {1} here, a {2} on the source",
+  "nas.mv.msg.check.size": "{0} has {1} bytes here, {2} on the source"
  },
  "zh": {
   "nas.make.market": "到市场里获取 keelNAS",
@@ -860,7 +1100,247 @@ const words = {
   "nas.hw.failed": "故障",
   "nas.hw.nosmart": "无 SMART",
   "nas.hw.h.nvmelog": "NVMe 健康日志（log page 2）",
-  "nas.hw.h.title": "{0} 的健康详情"
+  "nas.hw.h.title": "{0} 的健康详情",
+  "nas.tab.move": "搬迁",
+  "nas.mv.old": "这台 keelNAS 太老，不能搬数据：先升级。",
+  "nas.mv.src": "让另一台 keelNAS 来取",
+  "nas.mv.srcwhat": "有了令牌，另一台 keelNAS 可以经局域网读这台的数据集，搬到它自己那里。它只能读；这里唯一会改的是它自己打的一个快照，搬完就删。搬完以后作废令牌。",
+  "nas.mv.newtok": "新的令牌",
+  "nas.mv.make": "生成",
+  "nas.mv.tokid": "令牌",
+  "nas.mv.host": "地址",
+  "nas.mv.allow": "允许的来源 IP",
+  "nas.mv.created": "建于",
+  "nas.mv.any": "不限",
+  "nas.mv.revoke": "作废",
+  "nas.mv.revokeq": "作废令牌 {0}？马上失效，用它的搬迁会停下。最后一个令牌作废后端口关闭。",
+  "nas.mv.notok": "没有令牌。",
+  "nas.mv.openb": "开着",
+  "nas.mv.closedb": "关着",
+  "nas.mv.listening": "端口 {0} 在听，只认下面的令牌。",
+  "nas.mv.closed": "端口 {0} 只在有令牌时才开。",
+  "nas.mv.notlistening": "有令牌，但端口 {0} 没在听：keelNAS 每分钟再试一次。",
+  "nas.mv.allowhint": "只放另一台 keelNAS 的这个地址进来。空着：不限。",
+  "nas.mv.hosthint": "另一台 keelNAS 连过来用的地址。空着：这台 keelNAS 的局域网地址。",
+  "nas.mv.line": "令牌",
+  "nas.mv.lineonce": "这一行只显示这一次。关掉这个窗口以后就再也看不到；丢了就作废它，再建一个。",
+  "nas.mv.linewhere": "贴到另一台 keelNAS 上：搬迁 → 从另一台 keelNAS 搬过来 → 开始搬迁。",
+  "nas.mv.copy": "复制",
+  "nas.mv.copied": "已复制。",
+  "nas.mv.copyhand": "浏览器不让页面复制：选中这一行，手动复制。",
+  "nas.mv.dst": "从另一台 keelNAS 搬过来",
+  "nas.mv.dstwhat": "这台 keelNAS 用那边生成的令牌（搬迁 → 让另一台 keelNAS 来取）去取数据。那台只被读，数据照样在。",
+  "nas.mv.new": "开始搬迁",
+  "nas.mv.none": "没有搬迁任务。",
+  "nas.mv.nopool": "先建存储：搬来的数据要放在上面。",
+  "nas.mv.source": "源",
+  "nas.mv.ds": "数据集",
+  "nas.mv.state": "状态",
+  "nas.mv.progress": "已收到",
+  "nas.mv.started": "开始于",
+  "nas.mv.ended": "结束于",
+  "nas.mv.details": "详情",
+  "nas.mv.s.running": "进行中",
+  "nas.mv.s.failed": "失败",
+  "nas.mv.s.received": "收完了，等“结束”",
+  "nas.mv.s.done": "已结束",
+  "nas.mv.s.cancelled": "已取消",
+  "nas.mv.p.snapshot": "在源上打快照",
+  "nas.mv.p.estimate": "试算",
+  "nas.mv.p.transfer": "接收中",
+  "nas.mv.p.settings": "用户和设置",
+  "nas.mv.continue": "接着来",
+  "nas.mv.cancel": "取消搬迁…",
+  "nas.mv.finish": "结束…",
+  "nas.mv.forget": "忘掉",
+  "nas.mv.cancelq": "取消从 {0} 的搬迁？\n\n这里已经收到的（{1}）会被删掉，源上这次搬迁的快照也删掉。已经建好的用户留着。",
+  "nas.mv.finishq": "结束从 {0} 的搬迁？\n\n· 收到的数据集在这里变成普通的（可读写）。\n· 这里开始提供共享：{1}\n· 开始提供 iSCSI 目标：{2}\n· 源上这次搬迁的快照删掉；源上的数据还在。\n\n先在源上停用这些共享和 iSCSI 目标。",
+  "nas.mv.finishpw": "之后这些人要在这里重新设密码：{0}",
+  "nas.mv.finished": "搬迁结束了。",
+  "nas.mv.viewtitle": "从 {0} 搬过来",
+  "nas.mv.from": "源上",
+  "nas.mv.to": "这里",
+  "nas.mv.what": "类型",
+  "nas.mv.size": "要发的量",
+  "nas.mv.bytes": "已收到",
+  "nas.mv.of": "{0} / {1}",
+  "nas.mv.snapsnote": "快照：挑的那些，加上现在的内容（开始时在源上打的那个快照）。",
+  "nas.mv.receivednote": "都收到了，现在只读、还没有共享出去。点“结束”才开始用。",
+  "nas.mv.notes": "备注",
+  "nas.mv.pwlist": "搬完以后这些人要重新设密码（密码带不过来）：{0}",
+  "nas.mv.token": "另一台 keelNAS 的令牌",
+  "nas.mv.tokhint": "在另一台 keelNAS 上生成：搬迁 → 让另一台 keelNAS 来取 → 新的令牌。一行，以 kbk1. 开头。",
+  "nas.mv.pair": "连接",
+  "nas.mv.other": "换一个令牌",
+  "nas.mv.pools": "那边的存储",
+  "nas.mv.poolfree": "空闲 {0} / {1}",
+  "nas.mv.shares": "那边的共享",
+  "nas.mv.mode": "方式",
+  "nas.mv.m.all": "全部搬过去",
+  "nas.mv.m.all.note": "数据集连同历史、共享、iSCSI 卷和用户，原样搬过来。这里的空闲要比发的量大。",
+  "nas.mv.m.files": "挑选文件",
+  "nas.mv.m.files.note": "在目录树上勾选，只拷现在的内容。",
+  "nas.mv.soon": "即将推出",
+  "nas.mv.kind.share": "共享 {0}",
+  "nas.mv.kind.lun": "iSCSI {0}",
+  "nas.mv.kind.none": "没有共享",
+  "nas.mv.unshared": "那边没有共享的（比如别的系统留下的）：勾上才搬。",
+  "nas.mv.rename": "改名",
+  "nas.mv.renamehint": "改名：空着就用原来的名字。共享或 iSCSI 目标的名字跟着改。",
+  "nas.mv.snaps": "快照",
+  "nas.mv.sall": "全部历史",
+  "nas.mv.snone": "只要现在的内容",
+  "nas.mv.spick": "自己挑",
+  "nas.mv.snote": "现在的内容一定带：开始时在源上打一个快照。没勾的快照不发，只在它们里面的旧数据也不发。",
+  "nas.mv.npicked": "{0} / {1} 个快照",
+  "nas.mv.nsnaps": "{0} 个 + 现在的内容",
+  "nas.mv.pool": "放到",
+  "nas.mv.check": "检查",
+  "nas.mv.start": "开始",
+  "nas.mv.stale": "检查以后选的又变了：再检查一次。",
+  "nas.mv.est": "要发 {0} · 加上留出的一成要 {1} · 这里空闲 {2}",
+  "nas.mv.missing": "差 {0}",
+  "nas.mv.prob.clash": "这里已经有了（给这一项改名或不带它）",
+  "nas.mv.prob.uid": "用户 id 在这里是别人",
+  "nas.mv.prob.gid": "组 id 在这里是别的组",
+  "nas.mv.prob.space": "空间不够",
+  "nas.mv.prob.other": "其他问题",
+  "nas.mv.okb": "可以",
+  "nas.mv.ok": "没有问题，可以开始。",
+  "nas.mv.nottaken": "不带的：{0}",
+  "nas.mv.items": "项",
+  "nas.mv.s.selecting": "挑选中",
+  "nas.mv.p.changes": "和源比较",
+  "nas.mv.p.target snapshot": "在这里打快照",
+  "nas.mv.p.delete": "在这里删除",
+  "nas.mv.p.share": "建共享",
+  "nas.mv.p.check": "检查",
+  "nas.mv.f.sharethere": "那边的共享",
+  "nas.mv.f.noshare": "那台 keelNAS 上没有可以挑文件的共享。",
+  "nas.mv.f.pickhint": "选一个共享。马上在那边给它打一个快照：目录树、大小和文件都从这个快照读，搬过来的是这一刻的内容；那边的共享照常用。",
+  "nas.mv.f.open": "读取目录",
+  "nas.mv.f.from": "从 {1} 的共享 {0}",
+  "nas.mv.f.tickhint": "勾选文件夹和文件；勾了文件夹就是它下面的全部。文件夹的大小由那台 keelNAS 统计，统计完之前不能开始。",
+  "nas.mv.f.name": "名称",
+  "nas.mv.f.size": "大小",
+  "nas.mv.f.files": "文件数",
+  "nas.mv.f.modified": "修改时间",
+  "nas.mv.f.counting": "正在统计…",
+  "nas.mv.f.included": "已包含：上层文件夹勾了",
+  "nas.mv.f.link": "（链接）",
+  "nas.mv.f.empty": "空文件夹。",
+  "nas.mv.f.more": "再显示 {0} 项（还有 {1} 项没显示）",
+  "nas.mv.f.trunc": "这个文件夹只列出了前 {0} 项：要全部就勾这个文件夹。",
+  "nas.mv.f.line": "已选 {0} · 这里空闲 {1} · 需要 {2}（已选 × 1.05）",
+  "nas.mv.f.into": "放到共享",
+  "nas.mv.f.newshare": "新建共享",
+  "nas.mv.f.newname": "新共享的名字",
+  "nas.mv.f.owner": "属主在这里没有的文件归",
+  "nas.mv.f.ownerhint": "文件的属主在这里有同名的用户就还是他的，没有的归这个用户。",
+  "nas.mv.f.choose": "– 请选择 –",
+  "nas.mv.f.keepopen": "挑选的时候任务在列表里等着（点“详情”回到这里）。取消后那台 keelNAS 删掉它的快照。",
+  "nas.mv.f.est": "已选 {0} · 加上留出的 5 % 要 {1} · 这里空闲 {2}",
+  "nas.mv.f.tonew": "放到新建的共享 {0}",
+  "nas.mv.f.toold": "放到这里已有的共享 {0}",
+  "nas.mv.f.tohere": "这里的共享 {0}",
+  "nas.mv.f.tonewhere": "这里的共享 {0}（新建）",
+  "nas.mv.f.ownerline": "属主在这里没有的归 {0}",
+  "nas.mv.f.item": "勾选的",
+  "nas.mv.f.dir": "文件夹",
+  "nas.mv.f.file": "文件",
+  "nas.mv.f.prob.counting": "还在统计",
+  "nas.mv.f.prob.space": "空间不够",
+  "nas.mv.f.prob.share": "这里的共享",
+  "nas.mv.f.prob.owner": "属主",
+  "nas.mv.f.prob.item": "勾选的项",
+  "nas.mv.f.ok": "没有问题，可以开始拷贝。",
+  "nas.mv.f.over": "这些在这里的共享 {0} 里已经有了：同名的会被覆盖。",
+  "nas.mv.f.oversure": "覆盖同名的",
+  "nas.mv.f.overdone": "搬之前共享 {0} 里就有的（同名的被覆盖）：{1}",
+  "nas.mv.f.st.done": "已到",
+  "nas.mv.f.st.now": "正在拷贝",
+  "nas.mv.f.st.broken": "断了：从断的地方接着来",
+  "nas.mv.f.st.wait": "等待",
+  "nas.mv.f.resumed": "接着传了 {0} 次",
+  "nas.mv.f.rerunning": "再跑一趟：{0}",
+  "nas.mv.f.keepnote": "结束之前不要改这里这些文件夹里的文件：再跑一趟会把它们盖掉或删掉（它先在这里打的快照里还找得回来）。",
+  "nas.mv.f.check": "检查",
+  "nas.mv.f.checked": "{0} 检查过：勾选的每一项都和源上的快照一样。",
+  "nas.mv.f.checkbad": "{0} 检查过：有的项和源上的快照不一样。",
+  "nas.mv.f.nf": "{0} 个文件 · {1}",
+  "nas.mv.f.diff": "{0} 处不一致",
+  "nas.mv.f.andmore": "……还有 {0} 个",
+  "nas.mv.f.resend": "重传这一项",
+  "nas.mv.f.changes": "源上在快照之后变了的",
+  "nas.mv.f.same": "源和目标一致。",
+  "nas.mv.f.c.added": "新增的",
+  "nas.mv.f.c.modified": "改过的",
+  "nas.mv.f.c.deleted": "删掉的",
+  "nas.mv.f.c.moved_out": "移出了勾选范围的",
+  "nas.mv.f.c.count": "{0} 个 · {1}",
+  "nas.mv.f.deletednote": "再跑一趟会从这里删除这些",
+  "nas.mv.f.movednote": "这些在源上还在（后面写着现在的位置），只是不在勾选的范围里了。再跑一趟会从这里删除它们；要留着，就把它们现在所在的文件夹也勾上再搬一次，或者点“就这样，结束”。",
+  "nas.mv.f.now": "现在在 {0}",
+  "nas.mv.f.tree": "连同下面的全部",
+  "nas.mv.f.dropped": "{0} 个报成改过的文件只是被读过（状态变更时间没变）：已去掉。",
+  "nas.mv.f.rerun": "再跑一趟…",
+  "nas.mv.f.recheck": "重新检查",
+  "nas.mv.f.finish": "就这样，结束…",
+  "nas.mv.f.rerunq": "从 {0} 再跑一趟？\n\n· 先在这里给共享 {1} 打一个快照：被盖掉、删掉的还能从里面找回来。\n· 从源上取 {2} 个文件和文件夹（{3}）。\n· 在这里删掉 {4} 个。\n\n然后再检查一遍。",
+  "nas.mv.f.finishq": "结束从 {0} 的搬迁？\n\n那台 keelNAS 删掉这次搬迁的快照。这里的文件保持现状，在共享 {1} 里；不再取任何东西。",
+  "nas.mv.f.cancelq": "取消从 {0} 的搬迁？\n\n不再取任何东西，那台 keelNAS 删掉这次搬迁的快照。已经拷到这里的文件（{1}）留在共享 {2} 里。",
+  "nas.mv.f.dropq": "不从 {0} 挑文件了？\n\n那台 keelNAS 删掉为它打的快照。什么都还没拷。",
+  "nas.mv.f.runs": "已经再跑了 {0} 趟",
+  "nas.mv.f.heresnaps": "再跑之前在这里打的快照（在共享的快照里）：{0}",
+  "nas.mv.f.ckok": "一致",
+  "nas.mv.f.hereonly": "只在这里、源的快照里没有的：{0} 个文件 · {1}。这些是这里原来就有的（或者是在这里加的），不算不一致，再跑一趟也不会删它们。",
+  "nas.mv.f.hereonlyn": "只在这里 {0} 个",
+  "nas.mv.f.srcsnap": "这次搬迁在源上的快照占了 {0}，点“结束”之前一直留着。",
+  "nas.mv.f.srcsnapold": "这次搬迁在源上的快照占了 {0}（{1} 时）；另一台 keelNAS 现在没有回应。",
+  "nas.mv.f.srcsnapunk": "不知道源上的快照占了多少：另一台 keelNAS 没有回应。",
+  "nas.mv.f.rerunbytes": "再跑一趟取过来的：{0}",
+  "nas.mv.msg.item.unknown": "源上没有数据集 {0}。",
+  "nas.mv.msg.item.twice": "{0} 在列表里出现了两次。",
+  "nas.mv.msg.item.rename": "新名字 {0}：小写字母、数字、- 和 _，字母开头，最多 32 个。",
+  "nas.mv.msg.item.snapshots": "快照：全部、不要或者自己挑。",
+  "nas.mv.msg.item.nothing": "没有要搬的。",
+  "nas.mv.msg.snapshot.unknown": "{0} 没有快照 {1}。",
+  "nas.mv.msg.dataset.exists": "这里已经有数据集 {0}：给这一项改个名，或者不带它。",
+  "nas.mv.msg.share.exists": "这里已经有共享 {0}：给这一项改个名，或者不带它。",
+  "nas.mv.msg.iscsi.exists": "这里已经有 iSCSI 目标 {0}（{1}）：给这一项改个名，或者不带它。",
+  "nas.mv.msg.iscsi.volume": "这个 iSCSI 目标的卷会是 {0}，不是 {1}。",
+  "nas.mv.msg.uid.name": "用户 {0} 在源上是 uid {1}，在这里是 uid {2}。",
+  "nas.mv.msg.uid.id": "uid {0} 在源上是 {1}，在这里是 {2}。",
+  "nas.mv.msg.gid.name": "组 {0} 在源上是 gid {1}，在这里是 gid {2}。",
+  "nas.mv.msg.gid.id": "gid {0} 在源上是组 {1}，在这里是 {2}。",
+  "nas.mv.msg.space.all": "{0} 上空间不够：要发 {1}，留出一成要 {2}，空闲 {3}，差 {4}。",
+  "nas.mv.msg.note.keelauthuser": "keelAuth 用户 {0}（uid {1}）不在这台 keelNAS 上：把它接到同一个 keelAuth。",
+  "nas.mv.msg.note.keelauthgrp": "keelAuth 组 {0}（gid {1}）不在这台 keelNAS 上：把它接到同一个 keelAuth。",
+  "nas.mv.msg.note.unknownnames": "共享 {0} 的名单里有 {1}，这里没有：等这里有了他们才能进。",
+  "nas.mv.msg.task.exists": "这里已经有 {0}：没有动它。",
+  "nas.mv.msg.note.srckept": "源上留下了 {0}@{1}：{2}",
+  "nas.mv.msg.note.snapstays": "{0}@{1} 留在这里：{2}",
+  "nas.mv.msg.note.dsstays": "{0} 留着：{1}",
+  "nas.mv.msg.note.apply": "应用设置时：{0}",
+  "nas.mv.msg.pick.badpath": "路径 {0} 不对：勾共享顶层下面的文件夹或文件。",
+  "nas.mv.msg.pick.nothing": "什么都没勾。",
+  "nas.mv.msg.pick.tree": "{0}：{1}",
+  "nas.mv.msg.pick.unknown": "源的快照里没有 {0}。",
+  "nas.mv.msg.pick.counting": "另一台 keelNAS 还在统计大小：勾的文件夹都有了大小才能开始。",
+  "nas.mv.msg.pick.sharebad": "共享 {0}：{1}",
+  "nas.mv.msg.pick.sharename": "共享名 {0} 不对：小写字母、数字、- 和 _，字母开头，最多 32 个。",
+  "nas.mv.msg.pick.nopool": "这里没有给新共享用的存储 {0}。",
+  "nas.mv.msg.pick.dsexists": "这里已经有数据集 {0}：给共享换个名字。",
+  "nas.mv.msg.pick.noowner": "选一个这里的用户：属主在这里没有的文件归他。",
+  "nas.mv.msg.pick.ownerbad": "这里没有用户 {0}。",
+  "nas.mv.msg.pick.space": "空间不够：勾了 {0}，留出 5 % 要 {1}，空闲 {2}，差 {3}。",
+  "nas.mv.msg.pick.over": "{0} 在共享 {1} 里已经有了：同名的会被覆盖。",
+  "nas.mv.msg.pick.keep": "结束之前不要改这里这些文件夹里的文件：再跑一趟会覆盖或删除它们（它先在这里打的快照里留着）。",
+  "nas.mv.msg.pick.acl": "权限名单里有 {0} 条是这台 keelNAS 上没有的人，没有带过来：{1}",
+  "nas.mv.msg.pick.notdeleted": "没有删掉 {0}：{1}",
+  "nas.mv.msg.check.missing": "这里没有：{0}",
+  "nas.mv.msg.check.type": "{0} 在这里是 {1}，在源上是 {2}",
+  "nas.mv.msg.check.size": "{0} 在这里 {1} 字节，在源上 {2} 字节"
  },
  "ja": {
   "nas.make.market": "マーケットで keelNAS を入手",
@@ -1279,7 +1759,247 @@ const words = {
   "nas.hw.failed": "異常",
   "nas.hw.nosmart": "SMART なし",
   "nas.hw.h.nvmelog": "NVMe ヘルスログ（log page 2）",
-  "nas.hw.h.title": "{0} の状態の詳細"
+  "nas.hw.h.title": "{0} の状態の詳細",
+  "nas.tab.move": "移行",
+  "nas.mv.old": "この keelNAS は古いためデータを移せません：アップグレードしてください。",
+  "nas.mv.src": "別の keelNAS に取りに来させる",
+  "nas.mv.srcwhat": "トークンがあると、別の keelNAS が LAN 経由でこの keelNAS のデータセットを読み、自分の側へ移せます。読むだけで、ここで変わるのは移行が終わるまで残す専用のスナップショット 1 つだけです。移行が終わったらトークンを無効にしてください。",
+  "nas.mv.newtok": "新しいトークン",
+  "nas.mv.make": "作成",
+  "nas.mv.tokid": "トークン",
+  "nas.mv.host": "アドレス",
+  "nas.mv.allow": "許可する IP",
+  "nas.mv.created": "作成",
+  "nas.mv.any": "制限なし",
+  "nas.mv.revoke": "無効にする",
+  "nas.mv.revokeq": "トークン {0} を無効にしますか？すぐに使えなくなり、これを使う移行は止まります。最後のトークンを無効にするとポートが閉じます。",
+  "nas.mv.notok": "トークンはありません。",
+  "nas.mv.openb": "開いている",
+  "nas.mv.closedb": "閉じている",
+  "nas.mv.listening": "ポート {0} で待ち受け中です（下のトークンのみ）。",
+  "nas.mv.closed": "ポート {0} はトークンがある間だけ開きます。",
+  "nas.mv.notlistening": "トークンはありますがポート {0} が待ち受けていません：keelNAS が毎分やり直します。",
+  "nas.mv.allowhint": "別の keelNAS のこのアドレスだけを通します。空欄：制限なし。",
+  "nas.mv.hosthint": "別の keelNAS が接続するアドレス。空欄：この keelNAS の LAN アドレス。",
+  "nas.mv.line": "トークン",
+  "nas.mv.lineonce": "この行は今だけ表示されます。このウィンドウを閉じると二度と表示できません。なくしたらトークンを無効にして作り直してください。",
+  "nas.mv.linewhere": "別の keelNAS で貼り付けます：移行 → 別の keelNAS から移す → 移行を始める。",
+  "nas.mv.copy": "コピー",
+  "nas.mv.copied": "コピーしました。",
+  "nas.mv.copyhand": "このブラウザではページからコピーできません：行を選択して手でコピーしてください。",
+  "nas.mv.dst": "別の keelNAS から移す",
+  "nas.mv.dstwhat": "向こうで作ったトークン（移行 → 別の keelNAS に取りに来させる）で、この keelNAS がデータを取りに行きます。向こうは読まれるだけで、データはそのまま残ります。",
+  "nas.mv.new": "移行を始める",
+  "nas.mv.none": "移行はありません。",
+  "nas.mv.nopool": "先にストレージを作ってください：データの置き場所が必要です。",
+  "nas.mv.source": "移行元",
+  "nas.mv.ds": "データセット",
+  "nas.mv.state": "状態",
+  "nas.mv.progress": "受信済み",
+  "nas.mv.started": "開始",
+  "nas.mv.ended": "終了",
+  "nas.mv.details": "詳細",
+  "nas.mv.s.running": "実行中",
+  "nas.mv.s.failed": "失敗",
+  "nas.mv.s.received": "受信済み：「完了」待ち",
+  "nas.mv.s.done": "完了",
+  "nas.mv.s.cancelled": "取り消し",
+  "nas.mv.p.snapshot": "移行元でスナップショット",
+  "nas.mv.p.estimate": "見積もり中",
+  "nas.mv.p.transfer": "受信中",
+  "nas.mv.p.settings": "ユーザーと設定",
+  "nas.mv.continue": "続行",
+  "nas.mv.cancel": "移行を取り消す…",
+  "nas.mv.finish": "完了…",
+  "nas.mv.forget": "消去",
+  "nas.mv.cancelq": "{0} からの移行を取り消しますか？\n\nここで受信済みのもの（{1}）は削除され、移行元でもこの移行用のスナップショットが削除されます。作成済みのユーザーは残ります。",
+  "nas.mv.finishq": "{0} からの移行を完了しますか？\n\n· 受信したデータセットは通常のもの（読み書き可）になります。\n· ここで共有を公開：{1}\n· iSCSI ターゲットを公開：{2}\n· 移行元のこの移行用スナップショットを削除します（移行元のデータは残ります）。\n\n先に移行元でこれらの共有と iSCSI ターゲットの利用を止めてください。",
+  "nas.mv.finishpw": "その後、次の人はここでパスワードを設定し直す必要があります：{0}",
+  "nas.mv.finished": "移行が完了しました。",
+  "nas.mv.viewtitle": "{0} からの移行",
+  "nas.mv.from": "移行元",
+  "nas.mv.to": "移行先",
+  "nas.mv.what": "種類",
+  "nas.mv.size": "送信量",
+  "nas.mv.bytes": "受信済み",
+  "nas.mv.of": "{0} / {1}",
+  "nas.mv.snapsnote": "スナップショット：選んだものと現在の内容（開始時に移行元で作成したもの）。",
+  "nas.mv.receivednote": "すべて受信しました。今は読み取り専用で、まだ公開していません。「完了」で使い始めます。",
+  "nas.mv.notes": "メモ",
+  "nas.mv.pwlist": "移行後、次の人はパスワードを設定し直す必要があります（パスワードは移せません）：{0}",
+  "nas.mv.token": "別の keelNAS のトークン",
+  "nas.mv.tokhint": "別の keelNAS で作成：移行 → 別の keelNAS に取りに来させる → 新しいトークン。kbk1. で始まる 1 行です。",
+  "nas.mv.pair": "接続",
+  "nas.mv.other": "別のトークン",
+  "nas.mv.pools": "移行元のストレージ",
+  "nas.mv.poolfree": "空き {0} / {1}",
+  "nas.mv.shares": "移行元の共有",
+  "nas.mv.mode": "方法",
+  "nas.mv.m.all": "すべて移す",
+  "nas.mv.m.all.note": "データセットを履歴・共有・iSCSI ボリューム・ユーザーごとそのまま移します。送る量より多い空きが必要です。",
+  "nas.mv.m.files": "ファイルを選ぶ",
+  "nas.mv.m.files.note": "フォルダーとファイルを選び、現在の内容だけをコピーします。",
+  "nas.mv.soon": "近日対応",
+  "nas.mv.kind.share": "共有 {0}",
+  "nas.mv.kind.lun": "iSCSI {0}",
+  "nas.mv.kind.none": "共有なし",
+  "nas.mv.unshared": "移行元で共有されていないもの（他のシステムが残したものなど）：チェックしたときだけ移します。",
+  "nas.mv.rename": "新しい名前",
+  "nas.mv.renamehint": "新しい名前：空欄なら同じ名前。共有や iSCSI ターゲットの名前も一緒に変わります。",
+  "nas.mv.snaps": "スナップショット",
+  "nas.mv.sall": "すべての履歴",
+  "nas.mv.snone": "現在の内容だけ",
+  "nas.mv.spick": "自分で選ぶ",
+  "nas.mv.snote": "現在の内容は必ず移します（開始時に移行元でスナップショットを作成）。外したスナップショットと、それだけが持つ古いデータは送りません。",
+  "nas.mv.npicked": "スナップショット {0} / {1}",
+  "nas.mv.nsnaps": "{0} 個 + 現在の内容",
+  "nas.mv.pool": "移行先",
+  "nas.mv.check": "確認",
+  "nas.mv.start": "開始",
+  "nas.mv.stale": "確認の後で選択が変わりました：もう一度確認してください。",
+  "nas.mv.est": "送信量 {0} · 1 割の余裕を含めた必要量 {1} · ここの空き {2}",
+  "nas.mv.missing": "{0} 不足",
+  "nas.mv.prob.clash": "ここに既にあります（名前を変えるか外してください）",
+  "nas.mv.prob.uid": "ここで別の人が使っているユーザー ID",
+  "nas.mv.prob.gid": "ここで別のグループが使っているグループ ID",
+  "nas.mv.prob.space": "容量不足",
+  "nas.mv.prob.other": "その他の問題",
+  "nas.mv.okb": "OK",
+  "nas.mv.ok": "問題ありません：移行を開始できます。",
+  "nas.mv.nottaken": "移さないもの：{0}",
+  "nas.mv.items": "項目",
+  "nas.mv.s.selecting": "選択中",
+  "nas.mv.p.changes": "移行元と比較中",
+  "nas.mv.p.target snapshot": "ここでスナップショット",
+  "nas.mv.p.delete": "ここで削除中",
+  "nas.mv.p.share": "共有を作成中",
+  "nas.mv.p.check": "確認中",
+  "nas.mv.f.sharethere": "移行元の共有",
+  "nas.mv.f.noshare": "移行元の keelNAS にはファイルを選べる共有がありません。",
+  "nas.mv.f.pickhint": "共有を 1 つ選びます。向こうで今スナップショットを作成し、フォルダー・サイズ・ファイルはすべてそこから読みます。移るのはこの時点の内容で、向こうの共有はそのまま使えます。",
+  "nas.mv.f.open": "フォルダーを読む",
+  "nas.mv.f.from": "{1} の共有 {0} から",
+  "nas.mv.f.tickhint": "フォルダーとファイルにチェックを付けます。フォルダーにチェックするとその下のすべてが対象です。フォルダーのサイズは向こうの keelNAS が数えます。数え終わるまで開始できません。",
+  "nas.mv.f.name": "名前",
+  "nas.mv.f.size": "サイズ",
+  "nas.mv.f.files": "ファイル数",
+  "nas.mv.f.modified": "更新日時",
+  "nas.mv.f.counting": "集計中…",
+  "nas.mv.f.included": "含まれています：上のフォルダーにチェック済み",
+  "nas.mv.f.link": "（リンク）",
+  "nas.mv.f.empty": "空のフォルダーです。",
+  "nas.mv.f.more": "さらに {0} 件表示（未表示 {1} 件）",
+  "nas.mv.f.trunc": "このフォルダーは最初の {0} 件だけ表示しています：すべて移すにはフォルダーにチェックしてください。",
+  "nas.mv.f.line": "選択 {0} · ここの空き {1} · 必要 {2}（選択 × 1.05）",
+  "nas.mv.f.into": "移行先の共有",
+  "nas.mv.f.newshare": "新しい共有",
+  "nas.mv.f.newname": "新しい共有の名前",
+  "nas.mv.f.owner": "所有者がここにいないファイルの所有者",
+  "nas.mv.f.ownerhint": "同じ名前のユーザーがここにいればファイルの所有者はそのまま、いなければこのユーザーになります。",
+  "nas.mv.f.choose": "– 選択 –",
+  "nas.mv.f.keepopen": "選んでいる間、移行は一覧で待っています（「詳細」でここに戻れます）。取り消すと向こうの keelNAS がスナップショットを削除します。",
+  "nas.mv.f.est": "選択 {0} · 5 % の余裕を含めた必要量 {1} · ここの空き {2}",
+  "nas.mv.f.tonew": "新しい共有 {0} へ",
+  "nas.mv.f.toold": "ここにある共有 {0} へ",
+  "nas.mv.f.tohere": "ここの共有 {0}",
+  "nas.mv.f.tonewhere": "ここの共有 {0}（新規）",
+  "nas.mv.f.ownerline": "所有者がいないファイル：{0}",
+  "nas.mv.f.item": "選択したもの",
+  "nas.mv.f.dir": "フォルダー",
+  "nas.mv.f.file": "ファイル",
+  "nas.mv.f.prob.counting": "まだ集計中",
+  "nas.mv.f.prob.space": "容量不足",
+  "nas.mv.f.prob.share": "ここの共有",
+  "nas.mv.f.prob.owner": "所有者",
+  "nas.mv.f.prob.item": "選択したもの",
+  "nas.mv.f.ok": "問題ありません：コピーを開始できます。",
+  "nas.mv.f.over": "ここの共有 {0} に既にあります：同じ名前のものは上書きされます。",
+  "nas.mv.f.oversure": "同じ名前のものを上書きする",
+  "nas.mv.f.overdone": "移行前から共有 {0} にあったもの（同名は上書き）：{1}",
+  "nas.mv.f.st.done": "完了",
+  "nas.mv.f.st.now": "コピー中",
+  "nas.mv.f.st.broken": "中断：止まったところから続けます",
+  "nas.mv.f.st.wait": "待機中",
+  "nas.mv.f.resumed": "{0} 回再開",
+  "nas.mv.f.rerunning": "もう一度実行中：{0}",
+  "nas.mv.f.keepnote": "完了するまで、ここでこれらのフォルダーのファイルを変更しないでください：もう一度実行すると上書きまたは削除されます（先にここで作るスナップショットには残ります）。",
+  "nas.mv.f.check": "確認",
+  "nas.mv.f.checked": "{0} に確認：選択したものはすべて移行元のスナップショットと同じです。",
+  "nas.mv.f.checkbad": "{0} に確認：移行元のスナップショットと違うものがあります。",
+  "nas.mv.f.nf": "{0} ファイル · {1}",
+  "nas.mv.f.diff": "{0} 件の違い",
+  "nas.mv.f.andmore": "…ほか {0} 件",
+  "nas.mv.f.resend": "この項目を再送",
+  "nas.mv.f.changes": "スナップショット以降に移行元で変わったもの",
+  "nas.mv.f.same": "移行元とここは同じです。",
+  "nas.mv.f.c.added": "追加",
+  "nas.mv.f.c.modified": "変更",
+  "nas.mv.f.c.deleted": "削除",
+  "nas.mv.f.c.moved_out": "選択範囲の外へ移動",
+  "nas.mv.f.c.count": "{0} 件 · {1}",
+  "nas.mv.f.deletednote": "もう一度実行するとここから削除されます",
+  "nas.mv.f.movednote": "これらは移行元にまだあります（今の場所を表示）。選択範囲の外に移っただけです。もう一度実行するとここから削除されます。残すには、今あるフォルダーも選んでもう一度移すか、このまま完了してください。",
+  "nas.mv.f.now": "現在 {0}",
+  "nas.mv.f.tree": "その下すべて",
+  "nas.mv.f.dropped": "変更と報告された {0} 件のファイルは読まれただけでした（状態変更時刻が同じ）：除外しました。",
+  "nas.mv.f.rerun": "もう一度実行…",
+  "nas.mv.f.recheck": "もう一度確認",
+  "nas.mv.f.finish": "このまま完了…",
+  "nas.mv.f.rerunq": "{0} からの移行をもう一度実行しますか？\n\n· まずここで共有 {1} のスナップショットを作成します：上書き・削除されたものはそこから戻せます。\n· 移行元から {2} 件のファイルとフォルダーを取得します（{3}）。\n· ここで {4} 件を削除します。\n\nその後もう一度確認します。",
+  "nas.mv.f.finishq": "{0} からの移行を完了しますか？\n\n向こうの keelNAS がこの移行用のスナップショットを削除します。ここのファイルは共有 {1} にそのまま残り、これ以上は取得しません。",
+  "nas.mv.f.cancelq": "{0} からの移行を取り消しますか？\n\nこれ以上は取得せず、向こうの keelNAS がこの移行用のスナップショットを削除します。ここにコピー済みのファイル（{1}）は共有 {2} に残ります。",
+  "nas.mv.f.dropq": "{0} からのファイル選択をやめますか？\n\n向こうの keelNAS がそのためのスナップショットを削除します。まだ何もコピーしていません。",
+  "nas.mv.f.runs": "もう一度実行 {0} 回",
+  "nas.mv.f.heresnaps": "もう一度実行する前にここで作成したスナップショット（共有のスナップショット内）：{0}",
+  "nas.mv.f.ckok": "一致",
+  "nas.mv.f.hereonly": "ここにだけあって移行元のスナップショットにないもの：{0} 個のファイル · {1}。もともとここにあった（またはここで追加された）もので、相違ではありません。もう一度実行しても削除されません。",
+  "nas.mv.f.hereonlyn": "ここだけ {0} 個",
+  "nas.mv.f.srcsnap": "この移行のスナップショットは移行元で {0} を使っています。「終了」まで残ります。",
+  "nas.mv.f.srcsnapold": "この移行のスナップショットは移行元で {0} を使っていました（{1} 時点）。いま相手の keelNAS が応答しません。",
+  "nas.mv.f.srcsnapunk": "移行元のスナップショットの使用量はわかりません：相手の keelNAS が応答しません。",
+  "nas.mv.f.rerunbytes": "もう一度実行して取得した量：{0}",
+  "nas.mv.msg.item.unknown": "移行元にデータセット {0} がありません。",
+  "nas.mv.msg.item.twice": "{0} がリストに二度あります。",
+  "nas.mv.msg.item.rename": "新しい名前 {0}：小文字、数字、- と _、先頭は文字、32 文字まで。",
+  "nas.mv.msg.item.snapshots": "スナップショット：すべて、なし、または選択。",
+  "nas.mv.msg.item.nothing": "移行するものがありません。",
+  "nas.mv.msg.snapshot.unknown": "{0} にスナップショット {1} がありません。",
+  "nas.mv.msg.dataset.exists": "データセット {0} はここに既にあります：名前を変えるか、この項目を外してください。",
+  "nas.mv.msg.share.exists": "共有 {0} はここに既にあります：名前を変えるか、この項目を外してください。",
+  "nas.mv.msg.iscsi.exists": "iSCSI ターゲット {0} はここに既にあります（{1}）：名前を変えるか、この項目を外してください。",
+  "nas.mv.msg.iscsi.volume": "この iSCSI ターゲットのボリュームは {1} ではなく {0} になります。",
+  "nas.mv.msg.uid.name": "ユーザー {0} は移行元で uid {1}、ここで uid {2} です。",
+  "nas.mv.msg.uid.id": "uid {0} は移行元で {1}、ここで {2} です。",
+  "nas.mv.msg.gid.name": "グループ {0} は移行元で gid {1}、ここで gid {2} です。",
+  "nas.mv.msg.gid.id": "gid {0} は移行元でグループ {1}、ここで {2} です。",
+  "nas.mv.msg.space.all": "{0} の容量が足りません：送るのは {1}、1 割の余裕を含めて {2}、空き {3}、不足 {4}。",
+  "nas.mv.msg.note.keelauthuser": "keelAuth ユーザー {0}（uid {1}）はこの keelNAS にいません：同じ keelAuth に接続してください。",
+  "nas.mv.msg.note.keelauthgrp": "keelAuth グループ {0}（gid {1}）はこの keelNAS にありません：同じ keelAuth に接続してください。",
+  "nas.mv.msg.note.unknownnames": "共有 {0} の名簿にある {1} はここにいません：ここにできてから入れるようになります。",
+  "nas.mv.msg.task.exists": "{0} はここに既にあります：そのままにしました。",
+  "nas.mv.msg.note.srckept": "移行元に {0}@{1} が残りました：{2}",
+  "nas.mv.msg.note.snapstays": "{0}@{1} はここに残ります：{2}",
+  "nas.mv.msg.note.dsstays": "{0} は残ります：{1}",
+  "nas.mv.msg.note.apply": "設定の適用：{0}",
+  "nas.mv.msg.pick.badpath": "パス {0} が正しくありません：共有の最上位より下のフォルダーかファイルを選んでください。",
+  "nas.mv.msg.pick.nothing": "何も選ばれていません。",
+  "nas.mv.msg.pick.tree": "{0}：{1}",
+  "nas.mv.msg.pick.unknown": "移行元のスナップショットに {0} がありません。",
+  "nas.mv.msg.pick.counting": "相手の keelNAS がまだサイズを数えています：選んだフォルダーすべてにサイズが出てから開始してください。",
+  "nas.mv.msg.pick.sharebad": "共有 {0}：{1}",
+  "nas.mv.msg.pick.sharename": "共有名 {0} が正しくありません：小文字、数字、- と _、先頭は文字、32 文字まで。",
+  "nas.mv.msg.pick.nopool": "新しい共有のためのストレージ {0} がここにありません。",
+  "nas.mv.msg.pick.dsexists": "データセット {0} はここに既にあります：共有に別の名前を付けてください。",
+  "nas.mv.msg.pick.noowner": "所有者がここにいないファイルを受け取る、ここのユーザーを選んでください。",
+  "nas.mv.msg.pick.ownerbad": "ここにユーザー {0} はいません。",
+  "nas.mv.msg.pick.space": "容量が足りません：選択 {0}、5 % の余裕を含めて {1}、空き {2}、不足 {3}。",
+  "nas.mv.msg.pick.over": "{0} は共有 {1} に既にあります：同じ名前のものは上書きされます。",
+  "nas.mv.msg.pick.keep": "終了するまで、ここのこれらのフォルダーのファイルを変更しないでください：もう一度実行すると上書きまたは削除されます（先にここで取るスナップショットに残ります）。",
+  "nas.mv.msg.pick.acl": "この keelNAS にいない人のアクセス権 {0} 件は持ってきませんでした：{1}",
+  "nas.mv.msg.pick.notdeleted": "{0} を削除できませんでした：{1}",
+  "nas.mv.msg.check.missing": "ここにない：{0}",
+  "nas.mv.msg.check.type": "{0} はここでは {1}、移行元では {2}",
+  "nas.mv.msg.check.size": "{0} はここで {1} バイト、移行元で {2} バイト"
  }
 };
 function t(k, ...a) {
@@ -1583,7 +2303,7 @@ function Storage({ admin, onChange }) {
       const ps = s.storage || [];
       // the dataset tree of each storage (keelNAS docs/06); an older keelnasd has none: the page stays as it was
       const ts = await Promise.all(ps.map((p) => api("GET", dsPath(p.name)).then((r) => r.datasets || []).catch(() => null)));
-      const js = await api("GET", NB + "/jobs").then((r) => r.jobs || []).catch(() => []);
+      const js = await api("GET", NB + "/jobs").then((r) => (r.jobs || []).filter((j) => j.kind !== "move" && j.kind !== "sizes")).catch(() => []);
       setTrees(Object.fromEntries(ps.map((p, k) => [p.name, ts[k]])));
       setJobs(js);
       setSt(ps); setDisks(d.disks || []); setImp(i.pools || []); setUsers(accessList(u));
@@ -2497,8 +3217,585 @@ function Backups({ admin, tick }) {
   </div>`;
 }
 
+// Moving data from another keelNAS (keelNAS docs/09). The target fetches; the source only opens
+// a read-only port while it has a token. One entry, two ways: everything (mode 1, zfs send,
+// §4) and picked files (mode 2, file by file from a snapshot, §5 and §6). The task list shows both.
+
+// moveModes: the ways a move can go; soon = shown but not offered yet.
+const moveModes = [{ k: "all", soon: false }, { k: "files", soon: false }];
+const mvState = (m) => (m.running && m.state !== "running" ? "running" : m.state);
+const mvBadge = (m) => {
+  const s = mvState(m);
+  const cls = s === "done" || s === "received" ? " ok" : "";
+  const st = s === "failed" ? "color:var(--danger);border-color:var(--danger)" : "";
+  return html`<span class=${"badge" + cls} style=${st}>${tr("nas.mv.s." + s, s)}</span>${s === "running" && m.phase ? html` <span class="muted small">${tr("nas.mv.p." + m.phase, m.phase)}</span>` : ""}`;
+};
+const mvPct = (b, e) => (e > 0 ? Math.min(100, (100 * b) / e) : 0);
+const mvAmount = (b, e) => (e > 0 ? t("nas.mv.of", gib(b), gib(e)) : gib(b));
+// mvMsg: a message of keelnasd ({code, args, text}: plan problems and notes, task notes, check
+// lines) in the page's words for its code, the English text for a code the page does not know
+const mvMsg = (x) => (!x ? "" : typeof x === "string" ? x : x.code ? tr("nas.mv.msg." + x.code, x.text, ...(x.args || [])) : x.text);
+const mvErr = (m) => (m.error_msg ? mvMsg(m.error_msg) : m.error);
+// mvList: a list that may be long scrolls inside the dialog (its buttons stay in reach)
+const mvList = "max-height:14em;overflow:auto";
+const mvKind = (it) => (it.share ? t("nas.mv.kind.share", it.share) : it.lun ? t("nas.mv.kind.lun", it.lun) : t("nas.mv.kind.none"));
+
+// MoveTokenNew: a token for another keelNAS; the line comes back once (onLine).
+function MoveTokenNew({ onLine, onClose }) {
+  const [allow, setAllow] = useState("");
+  const [host, setHost] = useState("");
+  const save = async () => {
+    const r = await api("POST", NB + "/move/tokens", { allow: allow.trim(), host: host.trim() });
+    onLine(r.token);
+  };
+  return html`<${FormDialog} title=${t("nas.mv.newtok")} submit=${t("nas.mv.make")} onSubmit=${save} onClose=${onClose}>
+    <label>${t("nas.mv.allow")}<input class="mono" autocomplete="off" value=${allow} onInput=${(e) => setAllow(e.target.value)} /></label>
+    <p class="muted small">${t("nas.mv.allowhint")}</p>
+    <label>${t("nas.mv.host")}<input class="mono" autocomplete="off" value=${host} onInput=${(e) => setHost(e.target.value)} /></label>
+    <p class="muted small">${t("nas.mv.hosthint")}</p>
+  <//>`;
+}
+
+// MoveTokenLine: the new line, once, with a copy button.
+function MoveTokenLine({ line, onClose }) {
+  const copy = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line).then(() => toast(t("nas.mv.copied"))).catch(() => toast(t("nas.mv.copyhand"), 8000));
+    else toast(t("nas.mv.copyhand"), 8000); // a page over plain http has no clipboard
+  };
+  return html`<${Dialog} title=${t("nas.mv.line")} onClose=${onClose} wide=${true}><div class="stack">
+    <p class="mono small mv-line" style="word-break:break-all;user-select:all">${line}</p>
+    <div class="actions"><button type="button" class="primary" data-focus onClick=${copy}>${t("nas.mv.copy")}</button></div>
+    <p class="warn small">${t("nas.mv.lineonce")}</p>
+    <p class="muted small">${t("nas.mv.linewhere")}</p></div><//>`;
+}
+
+// MoveSource: this keelNAS as the source: its tokens and its port.
+function MoveSource({ admin, tick }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [dlg, setDlg] = useState(null);
+  const [k, setK] = useState(0);
+  const reload = () => setK((x) => x + 1);
+  useEffect(() => { api("GET", NB + "/move/tokens").then((r) => { setD(r); setErr(null); }).catch(setErr); }, [k, tick]);
+  if (err) return html`<div class="card"><h3>${t("nas.mv.src")}</h3><p class=${err.status === 404 ? "warn" : "error"}>${err.status === 404 ? t("nas.mv.old") : err.message}</p></div>`;
+  if (!d) return html`<${Spinner} />`;
+  const toks = d.tokens || [];
+  const revoke = async (x) => {
+    if (!await ask(t("nas.mv.revokeq", x.id))) return;
+    try { await api("DELETE", NB + "/move/tokens/" + enc(x.id)); reload(); } catch (e) { fail(e); }
+  };
+  const port = d.listening ? d.listening.replace(/^.*:/, "") : d.port;
+  return html`<div class="card"><${Head} title=${t("nas.mv.src")} label=${admin && t("nas.mv.newtok")} onNew=${() => setDlg({ kind: "new" })} />
+    <p class="muted small">${t("nas.mv.srcwhat")}</p>
+    <p class="small mv-port">${d.listening ? html`<span class="badge ok">${t("nas.mv.openb")}</span> ${t("nas.mv.listening", port)}`
+      : toks.length > 0 ? html`<span class="badge" style="color:var(--danger);border-color:var(--danger)">${t("nas.mv.closedb")}</span> ${t("nas.mv.notlistening", port)}`
+      : html`<span class="badge">${t("nas.mv.closedb")}</span> ${t("nas.mv.closed", port)}`}</p>
+    ${toks.length === 0 ? html`<p class="muted">${t("nas.mv.notok")}</p>` : html`<div class="table-wrap"><table class="data plain">
+      <thead><tr><th>${t("nas.mv.tokid")}</th><th>${t("nas.mv.host")}</th><th>${t("nas.mv.allow")}</th><th>${t("nas.mv.created")}</th><th></th></tr></thead>
+      <tbody>${toks.map((x) => html`<tr><td class="mono">${x.id}</td><td class="mono">${x.host}</td><td class="mono">${x.allow || html`<span class="muted">${t("nas.mv.any")}</span>`}</td>
+        <td>${fmtTime(x.created)}</td><td>${admin && html`<button class="btn danger" onClick=${() => revoke(x)}>${t("nas.mv.revoke")}</button>`}</td></tr>`)}</tbody></table></div>`}
+    ${dlg && dlg.kind === "new" && html`<${MoveTokenNew} onLine=${(line) => { setDlg({ kind: "line", line }); reload(); }}
+      onClose=${() => setDlg((x) => (x && x.kind === "new" ? null : x))} />`}
+    ${dlg && dlg.kind === "line" && html`<${MoveTokenLine} line=${dlg.line} onClose=${() => setDlg(null)} />`}
+  </div>`;
+}
+
+// MovePlanView: what POST /v1/move/plan said: the amounts, the problems by kind, the people.
+const mvProbGroup = (k) => (k === "dataset" || k === "share" || k === "iscsi" ? "clash" : k === "uid" || k === "gid" || k === "space" ? k : "other");
+function MovePlanView({ p }) {
+  const probs = p.problems || [];
+  const groups = ["clash", "uid", "gid", "space", "other"].map((g) => [g, probs.filter((x) => mvProbGroup(x.kind) === g)]).filter(([, l]) => l.length > 0);
+  const pw = p.passwords_needed || [], notes = p.notes || [], nt = p.not_taken || [];
+  return html`<div class="stack mv-plan">
+    <p class="small">${t("nas.mv.est", gib(p.estimate), gib(p.need), gib(p.free))}${p.missing > 0 ? html` · <b class="error">${t("nas.mv.missing", gib(p.missing))}</b>` : ""}</p>
+    ${(p.items || []).length > 0 && html`<div class="table-wrap"><table class="data plain">
+      <thead><tr><th>${t("nas.mv.from")}</th><th>${t("nas.mv.to")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.snaps")}</th><th>${t("nas.mv.size")}</th></tr></thead>
+      <tbody>${p.items.map((it) => html`<tr><td class="mono small">${it.source}</td><td class="mono small">${it.target}</td><td>${mvKind(it)}</td>
+        <td>${t("nas.mv.nsnaps", (it.snaps || []).length)}</td><td>${gib(it.estimate)}</td></tr>`)}</tbody></table></div>`}
+    ${groups.map(([g, l]) => html`<div class="error mv-prob"><b class="small">${t("nas.mv.prob." + g)}</b>
+      <ul class="small" style=${mvList}>${l.map((x) => html`<li>${x.item ? html`<span class="mono">${x.item}</span>: ` : ""}${mvMsg(x)}</li>`)}</ul></div>`)}
+    ${p.ok && html`<p class="small"><span class="badge ok">${t("nas.mv.okb")}</span> ${t("nas.mv.ok")}</p>`}
+    ${pw.length > 0 && html`<p class="warn small">${t("nas.mv.pwlist", pw.join(", "))}</p>`}
+    ${notes.length > 0 && html`<div class="muted small"><b>${t("nas.mv.notes")}</b><ul style=${mvList}>${notes.map((n) => html`<li>${mvMsg(n)}</li>`)}</ul></div>`}
+    ${nt.length > 0 && html`<p class="muted small">${t("nas.mv.nottaken", nt.join(", "))}</p>`}
+  </div>`;
+}
+
+// MoveAll: mode 1 (docs/09 §4.1): which datasets, which snapshots, renames, the storage here;
+// Check asks the plan, Start sends the same request (and only that one, unchanged since).
+function MoveAll({ token, pair, pools, onStarted }) {
+  const ds = pair.info.datasets || [];
+  const def = new Set(pair.default || []);
+  const shared = ds.filter((x) => def.has(x.name)), other = ds.filter((x) => !def.has(x.name));
+  const [on, setOn] = useState(() => Object.fromEntries(ds.map((x) => [x.name, def.has(x.name)])));
+  const [ren, setRen] = useState({});
+  const [snaps, setSnaps] = useState("all");
+  const [pick, setPick] = useState(() => Object.fromEntries(ds.map((x) => [x.name, (x.snapshots || []).map((s) => s.name)])));
+  const [pool, setPool] = useState(pools[0] ? pools[0].name : "");
+  const [plan, setPlan] = useState(null); // {req (as sent), p}
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const req = () => ({ token, pool, items: ds.filter((x) => on[x.name]).map((x) => {
+    const it = { dataset: x.name, snapshots: snaps };
+    if (snaps === "pick") it.pick = pick[x.name] || [];
+    if ((ren[x.name] || "").trim()) it.rename = ren[x.name].trim();
+    return it;
+  }) });
+  const cur = JSON.stringify(req());
+  const fresh = !!plan && plan.req === cur;
+  const none = !ds.some((x) => on[x.name]);
+  const run = async (start) => {
+    setBusy(true); setErr("");
+    try {
+      if (start) onStarted(await api("POST", NB + "/moves", JSON.parse(cur)));
+      else setPlan({ req: cur, p: await api("POST", NB + "/move/plan", JSON.parse(cur)) });
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const row = (x) => html`<tr>
+    <td><label class="check"><input type="checkbox" checked=${!!on[x.name]} onChange=${(e) => { const v = e.target.checked; setOn((o) => ({ ...o, [x.name]: v })); }} /> <span class="mono small">${x.name}</span></label></td>
+    <td>${x.share ? t("nas.mv.kind.share", x.share) : x.lun ? t("nas.mv.kind.lun", x.lun) : t("nas.mv.kind.none")}</td>
+    <td>${gib(x.used)}</td><td>${(x.snapshots || []).length}</td>
+    <td>${on[x.name] && html`<input class="mono" style="width:12em" pattern=${namePattern} title=${t("nas.namehint")} placeholder=${lastSeg(x.name)} aria-label=${t("nas.mv.rename")}
+      value=${ren[x.name] || ""} onInput=${(e) => { const v = e.target.value; setRen((r) => ({ ...r, [x.name]: v })); }} />`}</td></tr>`;
+  const togglePick = (n, s, v) => setPick((p) => ({ ...p, [n]: v ? [...(p[n] || []), s] : (p[n] || []).filter((y) => y !== s) }));
+  return html`<div class="stack">
+    <div class="table-wrap"><table class="data plain mv-ds">
+      <thead><tr><th>${t("nas.mv.ds")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.used")}</th><th>${t("nas.mv.snaps")}</th><th>${t("nas.mv.rename")}</th></tr></thead>
+      <tbody>${shared.map(row)}
+        ${other.length > 0 && html`<tr><td colspan="5" class="muted small">${t("nas.mv.unshared")}</td></tr>`}
+        ${other.map(row)}</tbody></table></div>
+    <p class="muted small">${t("nas.mv.renamehint")}</p>
+    <div><b class="small">${t("nas.mv.snaps")}</b>
+      <div class="actions">${["all", "none", "pick"].map((m) => html`<label class="check"><input type="radio" name="mvsnaps" value=${m} checked=${snaps === m} onChange=${() => setSnaps(m)} /> ${t("nas.mv.s" + m)}</label>`)}</div>
+      <p class="muted small">${t("nas.mv.snote")}</p></div>
+    ${snaps === "pick" && ds.filter((x) => on[x.name]).map((x) => { const l = x.snapshots || []; const have = new Set(pick[x.name] || []);
+      return html`<details class="mv-pick"><summary><span class="mono small">${x.name}</span> <span class="muted small">${t("nas.mv.npicked", l.filter((s) => have.has(s.name)).length, l.length)}</span></summary>
+        ${l.length === 0 ? html`<p class="muted small">${t("nas.nosnaps")}</p>` : html`<div class="table-wrap tall"><table class="data plain">
+          <thead><tr><th></th><th>${t("nas.snaptime")}</th><th>${t("nas.snapclass")}</th><th>${t("nas.used")}</th></tr></thead>
+          <tbody>${l.map((s) => html`<tr><td><input type="checkbox" aria-label=${s.name} checked=${have.has(s.name)} onChange=${(e) => togglePick(x.name, s.name, e.target.checked)} /></td>
+            <td title=${s.name}>${fmtTime(s.time)}</td><td>${tr("nas.class." + s.class, s.class)}</td><td>${gib(s.used)}</td></tr>`)}</tbody></table></div>`}</details>`; })}
+    ${pools.length > 1 && html`<label>${t("nas.mv.pool")}<select value=${pool} onChange=${(e) => setPool(e.target.value)}>${pools.map((p, i) => html`<option value=${p.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
+    ${plan && !fresh && html`<p class="muted small">${t("nas.mv.stale")}</p>`}
+    ${fresh && html`<${MovePlanView} p=${plan.p} />`}
+    ${err && html`<p class="error">${err}</p>`}
+    <div class="actions"><button type="button" class=${fresh && plan.p.ok ? "btn" : "primary"} disabled=${busy || none} onClick=${() => run(false)}>${t("nas.mv.check")}</button>
+      <button type="button" class=${fresh && plan.p.ok ? "primary" : "btn"} disabled=${busy || !fresh || !plan.p.ok} onClick=${() => run(true)}>${t("nas.mv.start")}</button>
+      ${busy && html`<${Spinner} small=${true} />`}</div>
+  </div>`;
+}
+
+// ---- mode 2: picked files (docs/09 §5, §6) ----
+// The task is made when a share is chosen ("selecting": the source has its snapshot and counts
+// the sizes); its view is the tree until it starts, then the items, the check and the changes.
+
+const mvRows = 200; // rows of one folder shown at once (a folder lists up to 5000)
+const mvShow = 100; // entries of one class of changes shown
+const mvUnder = (x, d) => x === d || x.startsWith(d + "/");
+// mvPickNotes: the notes of a selection or a task; the picked items already in the share here
+// (pick.over) are shown in a block of their own, the do-not-change note (pick.keep) in the
+// page's words where it belongs
+function mvPickNotes(notes) {
+  const over = [], other = [];
+  for (const n of notes || []) {
+    if (n.code === "pick.over") over.push({ path: n.args[0], share: n.args[1] });
+    else if (n.code !== "pick.keep") other.push(n);
+  }
+  return { over, other };
+}
+const mvNeed = (b) => b + Math.floor(b / 20);
+const mvSrcShare = (p) => (p.src_share ? p.src_share.name : lastSeg(p.dataset));
+// mvEntrySize: [bytes, files] of a tree entry; null while the source counts it
+const mvEntrySize = (e) => (e.dir && !e.link ? (e.counting || e.tree_size == null ? null : [e.tree_size, e.tree_files]) : [e.size, 1]);
+
+// MovePickShare: mode 2's first step in the new-move dialog: one share of the source.
+function MovePickShare({ token, pair, onStarted }) {
+  const fs = (pair.info.datasets || []).filter((x) => (x.type || "filesystem") === "filesystem");
+  const shared = fs.filter((x) => x.share), other = fs.filter((x) => !x.share);
+  const [ds, setDs] = useState((shared[0] || other[0] || {}).name || "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true); setErr("");
+    try { const r = await api("POST", NB + "/moves/pick", { token, dataset: ds }); onStarted(r.move); } catch (e) { setErr(e.message); setBusy(false); }
+  };
+  const row = (x) => html`<tr><td><label class="check"><input type="radio" name="mvpickds" checked=${ds === x.name} onChange=${() => setDs(x.name)} />
+      ${" "}${x.share ? html`<b>${x.share}</b>` : html`<span class="mono small">${x.name}</span>`}</label></td>
+    <td>${x.share ? t("nas.mv.kind.share", x.share) : t("nas.mv.kind.none")}</td><td>${gib(x.used)}</td></tr>`;
+  if (fs.length === 0) return html`<p class="muted">${t("nas.mv.f.noshare")}</p>`;
+  return html`<div class="stack">
+    <div class="table-wrap"><table class="data plain mv-pickds">
+      <thead><tr><th>${t("nas.mv.f.sharethere")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.used")}</th></tr></thead>
+      <tbody>${shared.map(row)}${other.length > 0 && html`<tr><td colspan="3" class="muted small">${t("nas.mv.unshared")}</td></tr>`}${other.map(row)}</tbody></table></div>
+    <p class="muted small">${t("nas.mv.f.pickhint")}</p>
+    ${err && html`<p class="error">${err}</p>`}
+    <div class="actions"><button type="button" class="primary" disabled=${busy || !ds} onClick=${go}>${t("nas.mv.f.open")}</button>${busy && html`<${Spinner} small=${true} />`}</div>
+  </div>`;
+}
+
+// MovePickPlan: what POST …/plan said for a selection: amounts, items, problems by kind, and
+// the picked items already in the share here (to be confirmed before the start).
+const mvPickGroup = (k) => (k === "dataset" ? "share" : ["counting", "space", "share", "owner"].includes(k) ? k : "item");
+function MovePickPlan({ p, sure, onSure }) {
+  const probs = p.problems || [];
+  const groups = ["counting", "space", "share", "owner", "item"].map((g) => [g, probs.filter((x) => mvPickGroup(x.kind) === g)]).filter(([, l]) => l.length > 0);
+  const { over, other } = mvPickNotes(p.notes);
+  return html`<div class="stack mv-plan">
+    <p class="small">${t("nas.mv.f.est", gib(p.selected), gib(p.need), gib(p.free))}${p.missing > 0 ? html` · <b class="error">${t("nas.mv.missing", gib(p.missing))}</b>` : ""}</p>
+    <p class="small">${p.new_share ? t("nas.mv.f.tonew", p.share) : t("nas.mv.f.toold", p.share)}${p.owner ? " · " + t("nas.mv.f.ownerline", p.owner) : ""}</p>
+    ${(p.items || []).length > 0 && html`<div class="table-wrap"><table class="data plain">
+      <thead><tr><th>${t("nas.mv.f.item")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.f.size")}</th><th>${t("nas.mv.f.files")}</th></tr></thead>
+      <tbody>${p.items.map((it) => html`<tr><td class="mono small">${it.path}</td><td>${t(it.dir ? "nas.mv.f.dir" : "nas.mv.f.file")}</td><td>${gib(it.size)}</td><td>${it.files}</td></tr>`)}</tbody></table></div>`}
+    ${groups.map(([g, l]) => html`<div class="error mv-prob"><b class="small">${t("nas.mv.f.prob." + g)}</b>
+      <ul class="small" style=${mvList}>${l.map((x) => html`<li>${x.item && g !== "space" ? html`<span class="mono">${x.item}</span>: ` : ""}${mvMsg(x)}</li>`)}</ul></div>`)}
+    ${over.length > 0 && html`<div class="warn mv-over"><b class="small">${t("nas.mv.f.over", over[0].share)}</b>
+      <ul class="small" style=${mvList}>${over.map((x) => html`<li class="mono">${x.path}</li>`)}</ul>
+      <label class="check small"><input type="checkbox" checked=${sure} onChange=${(e) => onSure(e.target.checked)} /> ${t("nas.mv.f.oversure")}</label></div>`}
+    ${p.ok && html`<p class="small"><span class="badge ok">${t("nas.mv.okb")}</span> ${t("nas.mv.f.ok")}</p>`}
+    ${other.length > 0 && html`<div class="muted small"><b>${t("nas.mv.notes")}</b><ul style=${mvList}>${other.map((n) => html`<li>${mvMsg(n)}</li>`)}</ul></div>`}
+  </div>`;
+}
+
+// MoveSelect: the source snapshot's tree, read one folder at a time (GET …/tree), with sizes
+// read again every 3 seconds while the source counts; ticks; the share here and the owner for
+// files whose owner is not a user here; Check (plan) and Start send the same request.
+function MoveSelect({ m, pools, onStarted, onAct }) {
+  const p = m.pick;
+  const base = NB + "/moves/" + enc(m.id);
+  const src = mvSrcShare(p);
+  const [lv, setLv] = useState({}); // folder ("" = the top) -> GET tree's answer
+  const [open, setOpen] = useState({});
+  const [shown, setShown] = useState({}); // folder -> rows shown
+  const [sel, setSel] = useState([]);
+  const [here, setHere] = useState(null); // {shares, users}
+  const [tgt, setTgt] = useState(null); // an existing share here, "" = a new one; null until here is read
+  const [name, setName] = useState(src);
+  const [pool, setPool] = useState(pools[0] ? pools[0].name : "");
+  const [owner, setOwner] = useState(null); // null: the default for the target
+  const [free, setFree] = useState(null);
+  const [plan, setPlan] = useState(null); // {req, p}
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const load = (path) => api("GET", base + "/tree?path=" + enc(path)).then((r) => setLv((x) => ({ ...x, [path]: r }))).catch((e) => setErr(e.message));
+  useEffect(() => {
+    load("");
+    Promise.all([api("GET", NB + "/shares"), api("GET", NB + "/users")]).then(([s, u]) => {
+      const shares = s.shares || [];
+      const users = [...(u.users || []).map((x) => x.name), ...(u.synced || []).map((x) => x.name)];
+      setHere({ shares, users });
+      setTgt(shares.some((x) => x.name === src) ? src : "");
+    }).catch((e) => setErr(e.message));
+  }, []);
+  const counting = Object.values(lv).some((r) => r.counting);
+  useEffect(() => {
+    if (!counting) return undefined;
+    const id = setTimeout(() => Object.keys(lv).filter((k) => lv[k].counting).forEach(load), 3000);
+    return () => clearTimeout(id);
+  }, [lv]);
+  const share = tgt === null ? "" : tgt || name.trim();
+  const tkey = JSON.stringify([share, tgt ? "" : pool]);
+  useEffect(() => { // what is free where the files go: the plan of nothing says it
+    if (tgt === null || !share) { setFree(null); return undefined; }
+    const id = setTimeout(() => api("POST", base + "/plan", { paths: [], share, pool: tgt ? "" : pool, owner: "" }).then((r) => setFree(r.free)).catch(() => setFree(null)), 300);
+    return () => clearTimeout(id);
+  }, [tkey]);
+  if (err && !lv[""]) return html`<p class="error">${err}</p>`;
+  if (!lv[""] || !here) return html`<${Spinner} />`;
+  // the owner by default, as keelnasd takes it: an existing share's first user with write
+  // access; for a new share the first user of the source share's list who is here too
+  const isUser = (n) => !n.startsWith("@") && here.users.includes(n);
+  const sh = here.shares.find((x) => x.name === tgt);
+  const defOwner = (sh ? [...(sh.rw || []), ...(sh.managers || [])] : (p.src_share && p.src_share.rw) || []).find(isUser) || "";
+  const own = owner === null ? defOwner : owner;
+  const entry = (x) => { const k = x.lastIndexOf("/"); const r = lv[k < 0 ? "" : x.slice(0, k)]; return r && (r.entries || []).find((e) => e.name === x.slice(k + 1)); };
+  const sizes = sel.map((x) => { const e = entry(x); return e ? mvEntrySize(e) : null; });
+  const sum = sizes.reduce((a, v) => a + (v ? v[0] : 0), 0);
+  const unknown = sizes.some((v) => !v);
+  const ticked = (x) => sel.some((s) => mvUnder(x, s));
+  const tick = (x, on) => setSel((l) => (on ? [...l.filter((y) => !mvUnder(y, x)), x] : l.filter((y) => y !== x)));
+  const toggle = (x) => { setOpen((o) => ({ ...o, [x]: !o[x] })); if (!lv[x]) load(x); };
+  const pad = (d) => "padding-left:" + (4 + d * 18) + "px";
+  const rows = (path, depth) => {
+    const r = lv[path];
+    if (!r) return [html`<tr><td colspan="4" style=${pad(depth)}><${Spinner} small=${true} /></td></tr>`];
+    const es = r.entries || [];
+    const n = shown[path] || mvRows;
+    const out = [];
+    if (es.length === 0) out.push(html`<tr><td colspan="4" class="muted small" style=${pad(depth + 1)}>${t("nas.mv.f.empty")}</td></tr>`);
+    const above = path !== "" && ticked(path);
+    for (const e of es.slice(0, n)) {
+      const x = path ? path + "/" + e.name : e.name;
+      const dir = e.dir && !e.link;
+      const v = mvEntrySize(e);
+      out.push(html`<tr key=${x}><td style=${pad(depth)}><span class="nowrap">
+          ${dir ? html`<button type="button" class="linklike mv-exp" aria-label=${e.name} onClick=${() => toggle(x)}>${open[x] ? "▾" : "▸"}</button>` : html`<span class="mv-exp"></span>`}
+          <input type="checkbox" aria-label=${x} checked=${ticked(x)} disabled=${above} title=${above ? t("nas.mv.f.included") : ""} onChange=${(ev) => tick(x, ev.target.checked)} />
+          ${" "}${dir ? html`<button type="button" class="linklike" onClick=${() => toggle(x)}>${e.name}/</button>` : e.name}${e.link ? html` <span class="muted small">${t("nas.mv.f.link")}</span>` : ""}</span></td>
+        <td class="num">${v ? gib(v[0]) : html`<span class="muted">${t("nas.mv.f.counting")}</span>`}</td><td class="num">${dir && v ? v[1] : ""}</td><td class="small">${fmtTime(e.mtime)}</td></tr>`);
+      if (dir && open[x]) out.push(...rows(x, depth + 1));
+    }
+    if (es.length > n) out.push(html`<tr><td colspan="4" style=${pad(depth + 1)}><button type="button" class="linklike small" onClick=${() => setShown((s) => ({ ...s, [path]: n + mvRows }))}>${t("nas.mv.f.more", Math.min(mvRows, es.length - n), es.length - n)}</button></td></tr>`);
+    if (r.truncated) out.push(html`<tr><td colspan="4" class="muted small" style=${pad(depth + 1)}>${t("nas.mv.f.trunc", es.length)}</td></tr>`);
+    return out;
+  };
+  const req = { paths: [...sel].sort(), share, pool: tgt ? "" : pool, owner: own };
+  const cur = JSON.stringify(req);
+  const fresh = !!plan && plan.req === cur;
+  const over = fresh ? mvPickNotes(plan.p.notes).over : [];
+  const run = async (start) => {
+    setBusy(true); setErr("");
+    try {
+      if (start) onStarted(await api("POST", base + "/start", JSON.parse(cur)));
+      else { const r = await api("POST", base + "/plan", JSON.parse(cur)); setPlan({ req: cur, p: r }); setSure(false); }
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const need = mvNeed(sum);
+  const short = !unknown && free !== null && need > free;
+  const canStart = fresh && plan.p.ok && (over.length === 0 || sure);
+  return html`<div class="stack mv-select">
+    <p class="small">${t("nas.mv.f.from", src, m.source.name)} <span class="muted">· ${m.source.host}:${m.source.port}</span></p>
+    <p class="muted small">${t("nas.mv.f.tickhint")}</p>
+    <div class="table-wrap tall"><table class="data plain mv-tree">
+      <thead><tr><th>${t("nas.mv.f.name")}</th><th class="num">${t("nas.mv.f.size")}</th><th class="num">${t("nas.mv.f.files")}</th><th>${t("nas.mv.f.modified")}</th></tr></thead>
+      <tbody>${rows("", 0)}</tbody></table></div>
+    <p class=${"small mv-sum" + (short ? " error" : "")}>${t("nas.mv.f.line", unknown ? t("nas.mv.f.counting") : gib(sum), free === null ? "–" : gib(free), unknown ? "–" : gib(need))}</p>
+    <div class="actions">
+      <label>${t("nas.mv.f.into")}<select value=${tgt} onChange=${(e) => { setTgt(e.target.value); setOwner(null); }}>
+        <option value="">${t("nas.mv.f.newshare")}</option>${here.shares.map((x) => html`<option value=${x.name}>${x.name}</option>`)}</select></label>
+      ${tgt === "" && html`<label>${t("nas.mv.f.newname")}<input class="mono" style="width:12em" required pattern=${namePattern} title=${t("nas.namehint")} value=${name} onInput=${(e) => setName(e.target.value)} /></label>`}
+      ${tgt === "" && pools.length > 1 && html`<label>${t("nas.mv.pool")}<select value=${pool} onChange=${(e) => setPool(e.target.value)}>${pools.map((x, i) => html`<option value=${x.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
+      <label>${t("nas.mv.f.owner")}<select value=${own} onChange=${(e) => setOwner(e.target.value)}>
+        ${own === "" && html`<option value="">${t("nas.mv.f.choose")}</option>`}${here.users.map((u) => html`<option value=${u}>${u}</option>`)}</select></label></div>
+    <p class="muted small">${t("nas.mv.f.ownerhint")}</p>
+    ${plan && !fresh && html`<p class="muted small">${t("nas.mv.stale")}</p>`}
+    ${fresh && html`<${MovePickPlan} p=${plan.p} sure=${sure} onSure=${setSure} />`}
+    ${err && html`<p class="error">${err}</p>`}
+    <div class="actions"><button type="button" class=${canStart ? "btn" : "primary"} disabled=${busy || sel.length === 0 || !share} onClick=${() => run(false)}>${t("nas.mv.check")}</button>
+      <button type="button" class=${canStart ? "primary" : "btn"} disabled=${busy || !canStart} onClick=${() => run(true)}>${t("nas.mv.start")}</button>
+      ${busy && html`<${Spinner} small=${true} />`}</div>
+    <p class="muted small">${t("nas.mv.f.keepopen")}</p>
+    ${onAct && html`<div class="actions"><${MoveActs} m=${m} onAct=${onAct} /></div>`}
+  </div>`;
+}
+
+// MoveChanges: what changed on the source since its snapshot (GET …/changes, read-only), in
+// the four classes of docs/09 §6.2, and what can be done about it (§6.3).
+function MoveChanges({ m, onAct }) {
+  const p = m.pick;
+  const [c, setC] = useState(null);
+  const [err, setErr] = useState("");
+  const [sn, setSn] = useState(null); // the source's move snapshot (GET …/{id}: source_snaps)
+  const key = p.snap + "|" + (p.check ? p.check.time : "");
+  useEffect(() => {
+    setC(null); setErr("");
+    api("GET", NB + "/moves/" + enc(m.id) + "/changes").then(setC).catch((e) => setErr(e.message));
+    api("GET", NB + "/moves/" + enc(m.id)).then((r) => setSn(r.source_snaps || null)).catch(() => setSn(null));
+  }, [key]);
+  const snLine = !sn ? null : !sn.error ? t("nas.mv.f.srcsnap", gib(sn.used)) : sn.time ? t("nas.mv.f.srcsnapold", gib(sn.used), fmtTime(sn.time)) : t("nas.mv.f.srcsnapunk");
+  const ent = (e) => html`<li><span class="mono">${e.path}${e.type === "dir" ? "/" : ""}</span>${e.tree ? html` <span class="muted">(${t("nas.mv.f.tree")})</span>` : ""}${e.size ? html` <span class="muted">${gib(e.size)}</span>` : ""}${e.now ? html` <span class="muted">→ ${t("nas.mv.f.now", e.now)}</span>` : ""}</li>`;
+  const cls = (k, note) => {
+    const x = c.changes[k];
+    if (!x || x.count === 0) return html`<div class=${"small mv-c-" + k}><b>${t("nas.mv.f.c." + k)}</b> <span class="muted">0</span></div>`;
+    const l = (x.entries || []).slice(0, mvShow);
+    return html`<details class=${"small mv-c-" + k}><summary><b>${t("nas.mv.f.c." + k)}</b> ${t("nas.mv.f.c.count", x.count, gib(x.bytes))}${note ? html` · <span class="warn">${note}</span>` : ""}</summary>
+      <ul style=${mvList}>${l.map(ent)}${x.count > l.length ? html`<li class="muted">${t("nas.mv.f.andmore", x.count - l.length)}</li>` : ""}</ul></details>`;
+  };
+  return html`<div class="stack mv-changes"><b class="small">${t("nas.mv.f.changes")}</b>
+    ${err && html`<p class="error small">${err}</p>`}
+    ${!c && !err && html`<${Spinner} small=${true} />`}
+    ${c && c.same && html`<p class="small"><span class="badge ok">${t("nas.mv.f.ckok")}</span> ${t("nas.mv.f.same")}</p>`}
+    ${c && !c.same && html`${cls("added")}${cls("modified")}${cls("deleted", t("nas.mv.f.deletednote"))}
+      <div class="mv-movedout">${cls("moved_out")}${c.changes.moved_out.count > 0 && html`<p class="warn small">${t("nas.mv.f.movednote")}</p>`}</div>`}
+    ${c && c.changes && c.changes.dropped > 0 && html`<p class="muted small">${t("nas.mv.f.dropped", c.changes.dropped)}</p>`}
+    ${snLine && html`<p class="muted small mv-srcsnap" title=${(sn && sn.error) || ""}>${snLine}</p>`}
+    ${onAct && html`<div class="actions">${c && !c.same && html`<button class="btn primary" onClick=${() => onAct("rerun", m, c.changes)}>${t("nas.mv.f.rerun")}</button>`}
+      <button class="btn" onClick=${() => onAct("check", m)}>${t("nas.mv.f.recheck")}</button></div>`}
+  </div>`;
+}
+
+// MovePickView: a mode-2 task once started: per item how far, the check (§6.1), the changes.
+function MovePickView({ m, onAct }) {
+  const p = m.pick, s = mvState(m), its = p.items || [];
+  const { over, other } = mvPickNotes(m.notes);
+  const cur = s === "running" && !p.rerun ? its.findIndex((x) => !x.done) : -1;
+  const ck = p.check;
+  const itemState = (it, i) => (it.done ? t("nas.mv.f.st.done") : i === cur ? t("nas.mv.f.st.now") : it.started ? t("nas.mv.f.st.broken") : t("nas.mv.f.st.wait"));
+  const checkOf = (it) => ck && (ck.items || []).find((x) => x.path === it.path);
+  return html`<div class="stack mv-view">
+    <p class="small">${mvBadge(m)} <span class="muted">${m.source.host}:${m.source.port} · keelNAS ${m.source.version} · ${t("nas.mv.started")} ${fmtTime(m.created)}${m.finished ? " · " + t("nas.mv.ended") + " " + fmtTime(m.finished) : ""}</span></p>
+    <p class="small">${t("nas.mv.f.from", mvSrcShare(p), m.source.name)} → ${t(p.new_share ? "nas.mv.f.tonewhere" : "nas.mv.f.tohere", p.share)}${p.owner ? " · " + t("nas.mv.f.ownerline", p.owner) : ""}</p>
+    ${m.error && html`<p class="error small">${mvErr(m)}</p>`}
+    ${p.rerun && s === "running" ? html`<p class="small">${t("nas.mv.f.rerunning", tr("nas.mv.p." + m.phase, m.phase || ""))}${p.rerun_bytes > 0 ? " · " + gib(p.rerun_bytes) : ""}</p>`
+      : html`<div class="small">${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} /></div>`}
+    <div class="table-wrap"><table class="data plain mv-items">
+      <thead><tr><th>${t("nas.mv.f.item")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.f.files")}</th><th>${t("nas.mv.bytes")}</th><th>${t("nas.mv.state")}</th><th>${t("nas.mv.f.check")}</th></tr></thead>
+      <tbody>${its.map((it, i) => { const c = checkOf(it); const first = (c && c.first) || [], only = (c && c.here_only_first) || [];
+        return html`<tr><td class="mono small">${it.path}</td><td>${t(it.dir ? "nas.mv.f.dir" : "nas.mv.f.file")}</td><td>${it.files}</td>
+          <td style="min-width:12em" class="small">${it.done ? gib(it.size) : html`${mvAmount(it.bytes, it.size)}<${Bar} pct=${mvPct(it.bytes, it.size)} />`}</td>
+          <td class="small">${itemState(it, i)}${it.resumed > 0 ? html` <span class="muted">${t("nas.mv.f.resumed", it.resumed)}</span>` : ""}</td>
+          <td class="small">${!c ? "–" : c.ok ? html`<span class="badge ok">${t("nas.mv.f.ckok")}</span>` : html`<span class="error">${t("nas.mv.f.diff", c.problems)}</span>`}${c && c.here_only > 0 ? html` <span class="muted">${t("nas.mv.f.hereonlyn", c.here_only)}</span>` : ""}</td></tr>
+          ${c && (!c.ok || c.here_only > 0) && html`<tr><td colspan="6" class="small mv-ck">
+            ${!c.ok && html`<div>${t("nas.mv.from")}: ${t("nas.mv.f.nf", c.src_files, gib(c.src_bytes))} · ${t("nas.mv.to")}: ${t("nas.mv.f.nf", c.dst_files, gib(c.dst_bytes))}</div>
+            <ul class="mono" style=${mvList}>${first.map((x) => html`<li>${mvMsg(x)}</li>`)}${c.problems > first.length ? html`<li class="muted">${t("nas.mv.f.andmore", c.problems - first.length)}</li>` : ""}</ul>
+            ${onAct && (s === "received" || s === "failed") && html`<button class="btn" onClick=${() => onAct("resend", m, it.path)}>${t("nas.mv.f.resend")}</button>`}`}
+            ${c.here_only > 0 && html`<div class="muted mv-hereonly">${t("nas.mv.f.hereonly", c.here_only, gib(c.here_only_bytes))}
+              <ul class="mono" style=${mvList}>${only.map((x) => html`<li>${x}</li>`)}${c.here_only > only.length && only.length >= 20 ? html`<li>…</li>` : ""}</ul></div>`}</td></tr>`}`; })}</tbody></table></div>
+    ${ck && (s === "received" || s === "done") && html`<p class="small mv-checked">${ck.ok ? html`<span class="badge ok">${t("nas.mv.f.ckok")}</span> ${t("nas.mv.f.checked", fmtTime(ck.time))}` : html`<span class="error">${t("nas.mv.f.checkbad", fmtTime(ck.time))}</span>`}</p>`}
+    ${s === "received" && html`<${MoveChanges} m=${m} onAct=${onAct} />`}
+    ${(s === "running" || s === "failed" || s === "received") && html`<p class="warn small">${t("nas.mv.f.keepnote")}</p>`}
+    ${over.length > 0 && html`<p class="muted small">${t("nas.mv.f.overdone", over[0].share, over.map((x) => x.path).join(", "))}</p>`}
+    ${p.runs > 0 && html`<p class="muted small">${t("nas.mv.f.runs", p.runs)}${p.rerun_bytes > 0 ? " · " + t("nas.mv.f.rerunbytes", gib(p.rerun_bytes)) : ""}</p>`}
+    ${(p.snapshots || []).length > 0 && html`<p class="muted small">${t("nas.mv.f.heresnaps", p.snapshots.map((x) => x.slice(x.indexOf("@") + 1)).join(", "))}</p>`}
+    ${other.length > 0 && html`<div class="muted small"><b>${t("nas.mv.notes")}</b><ul style=${mvList}>${other.map((n) => html`<li>${mvMsg(n)}</li>`)}</ul></div>`}
+    ${onAct && html`<div class="actions"><${MoveActs} m=${m} onAct=${onAct} /></div>`}
+  </div>`;
+}
+
+// MoveNew: paste the token line, connect (pair), see the source, choose the way.
+function MoveNew({ pools, onStarted, onClose }) {
+  const [tok, setTok] = useState("");
+  const [pair, setPair] = useState(null);
+  const [mode, setMode] = useState("all");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const connect = async (e) => {
+    e.preventDefault(); setBusy(true); setErr("");
+    try { setPair(await api("POST", NB + "/move/pair", { token: tok.trim() })); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const info = pair && pair.info;
+  return html`<${Dialog} title=${t("nas.mv.dst")} onClose=${onClose} wide=${true}><div class="stack">
+    ${!pair ? html`<form class="stack" onSubmit=${connect}>
+      <label>${t("nas.mv.token")}<textarea rows="3" required spellcheck="false" class="mono" value=${tok} onInput=${(e) => setTok(e.target.value)}></textarea></label>
+      <p class="muted small">${t("nas.mv.tokhint")}</p>
+      ${err && html`<p class="error">${err}</p>`}
+      <div class="actions"><button type="submit" class="primary" disabled=${busy || !tok.trim()}>${t("nas.mv.pair")}</button>${busy && html`<${Spinner} small=${true} />`}</div></form>`
+    : html`<div class="small mv-src"><b>${info.name}</b> <span class="muted">keelNAS ${info.version} · ${pair.source.host}:${pair.source.port}</span>
+        <a href="javascript:void 0" style="margin-left:1em" onClick=${() => { setPair(null); setErr(""); }}>${t("nas.mv.other")}</a>
+        <div>${t("nas.mv.pools")}: ${(info.pools || []).length === 0 ? "–" : info.pools.map((p) => html`<span class="mono">${p.name}</span> <span class="muted">${t("nas.mv.poolfree", gib(p.free), gib(p.size))}</span>${" "}`)}</div>
+        <div>${t("nas.mv.shares")}: ${names((info.shares || []).map((s) => s.name))}${(info.luns || []).length > 0 ? " · iSCSI: " + names(info.luns.map((l) => l.name)) : ""}</div></div>
+      <div><div><b class="small">${t("nas.mv.mode")}</b></div>
+        ${moveModes.map((m) => html`<label class="check"><input type="radio" name="mvmode" value=${m.k} disabled=${m.soon} checked=${mode === m.k} onChange=${() => setMode(m.k)} />
+          ${" "}<b>${t("nas.mv.m." + m.k)}</b>${m.soon ? html` <span class="badge">${t("nas.mv.soon")}</span>` : ""} <span class="muted small">${t("nas.mv.m." + m.k + ".note")}</span></label>`)}</div>
+      ${mode === "all" && html`<${MoveAll} token=${tok.trim()} pair=${pair} pools=${pools} onStarted=${onStarted} />`}
+      ${mode === "files" && html`<${MovePickShare} token=${tok.trim()} pair=${pair} onStarted=${onStarted} />`}`}
+  </div><//>`;
+}
+
+// MoveView: one task: per dataset how far, and what can be done with it now.
+function MoveView({ m, onAct }) {
+  const s = mvState(m);
+  const its = m.items || [];
+  const pw = m.passwords_needed || [];
+  return html`<div class="stack mv-view">
+    <p class="small">${mvBadge(m)} <span class="muted">${m.source.host}:${m.source.port} · keelNAS ${m.source.version} · ${t("nas.mv.started")} ${fmtTime(m.created)}${m.finished ? " · " + t("nas.mv.ended") + " " + fmtTime(m.finished) : ""}</span></p>
+    ${m.error && html`<p class="error small">${mvErr(m)}</p>`}
+    <div class="small">${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} /></div>
+    <div class="table-wrap"><table class="data plain">
+      <thead><tr><th>${t("nas.mv.from")}</th><th>${t("nas.mv.to")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.snaps")}</th><th>${t("nas.mv.bytes")}</th></tr></thead>
+      <tbody>${its.map((it) => html`<tr><td class="mono small">${it.source}</td><td class="mono small">${it.target}</td><td>${mvKind(it)}</td>
+        <td>${t("nas.mv.of", (it.done || []).length, (it.snaps || []).length + 1)}</td>
+        <td style="min-width:12em" class="small">${mvAmount(it.bytes, it.estimate)}<${Bar} pct=${mvPct(it.bytes, it.estimate)} /></td></tr>`)}</tbody></table></div>
+    <p class="muted small">${t("nas.mv.snapsnote")}</p>
+    ${s === "received" && html`<p class="small">${t("nas.mv.receivednote")}</p>`}
+    ${(s === "received" || s === "done") && pw.length > 0 && html`<p class="warn small">${t("nas.mv.pwlist", pw.join(", "))}</p>`}
+    ${(m.notes || []).length > 0 && html`<div class="muted small"><b>${t("nas.mv.notes")}</b><ul style=${mvList}>${m.notes.map((n) => html`<li>${mvMsg(n)}</li>`)}</ul></div>`}
+    ${onAct && html`<div class="actions"><${MoveActs} m=${m} onAct=${onAct} /></div>`}
+  </div>`;
+}
+
+// MoveActs: what a task's state allows: continue after a failure, finish once received,
+// cancel until done (mode 2: also while picking), forget once done or cancelled.
+function MoveActs({ m, onAct }) {
+  const s = mvState(m);
+  return html`<span class="nowrap">${s === "failed" && !m.running && html`<button class="btn primary" onClick=${() => onAct("continue", m)}>${t("nas.mv.continue")}</button>${" "}`}
+    ${s === "received" && html`<button class="btn primary" onClick=${() => onAct("finish", m)}>${t(m.mode === "pick" ? "nas.mv.f.finish" : "nas.mv.finish")}</button>${" "}`}
+    ${(s === "running" || s === "failed" || s === "received" || s === "selecting") && html`<button class="btn danger" onClick=${() => onAct("cancel", m)}>${t("nas.mv.cancel")}</button>${" "}`}
+    ${(s === "done" || s === "cancelled") && html`<button class="btn" onClick=${() => onAct("forget", m)}>${t("nas.mv.forget")}</button>`}</span>`;
+}
+
+// Moves: this keelNAS as the target: the task list (read again every three seconds while one
+// runs, as the backup fetching does), the new-move dialog, a task's view.
+function Moves({ admin, tick }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [dlg, setDlg] = useState(null); // {kind: "new"} | {kind: "view", id}
+  const [pools, setPools] = useState([]);
+  const [k, setK] = useState(0);
+  const reload = () => setK((x) => x + 1);
+  useEffect(() => {
+    api("GET", NB + "/moves").then((r) => { setD(r.moves || []); setErr(null); }).catch(setErr);
+    api("GET", NB + "/status").then((r) => setPools(r.pools || [])).catch(() => {});
+  }, [k, tick]);
+  const busy = !!d && d.some((m) => m.running || m.state === "running");
+  useEffect(() => {
+    if (!busy) return undefined;
+    const id = setInterval(reload, 3000);
+    return () => clearInterval(id);
+  }, [busy]);
+  if (err) return html`<div class="card"><h3>${t("nas.mv.dst")}</h3><p class=${err.status === 404 ? "warn" : "error"}>${err.status === 404 ? t("nas.mv.old") : err.message}</p></div>`;
+  if (!d) return html`<${Spinner} />`;
+  const act = async (what, m, arg) => {
+    const p = NB + "/moves/" + enc(m.id);
+    const pick = m.mode === "pick";
+    try {
+      if (what === "continue") await api("POST", p + "/start");
+      if (what === "cancel") {
+        const q = !pick ? t("nas.mv.cancelq", m.source.name, gib(m.bytes)) : m.state === "selecting" ? t("nas.mv.f.dropq", m.source.name)
+          : t("nas.mv.f.cancelq", m.source.name, gib(m.bytes), m.pick.share || "–");
+        if (!await ask(q)) return;
+        await api("POST", p + "/cancel");
+      }
+      if (what === "finish" && pick) {
+        if (!await ask(t("nas.mv.f.finishq", m.source.name, m.pick.share))) return;
+        await api("POST", p + "/finish");
+        toast(t("nas.mv.finished"));
+      }
+      if (what === "rerun") { // arg: the changes shown
+        const n = arg.added.count + arg.modified.count, b = arg.added.bytes + arg.modified.bytes, d = arg.deleted.count + arg.moved_out.count;
+        if (!await ask(t("nas.mv.f.rerunq", m.source.name, m.pick.share, n, gib(b), d))) return;
+        await api("POST", p + "/rerun");
+      }
+      if (what === "resend") await api("POST", p + "/resend", { path: arg });
+      if (what === "check") await api("POST", p + "/check");
+      if (what === "finish" && !pick) {
+        const sh = names((m.shares || []).map((x) => x.name)), lu = names((m.luns || []).map((x) => x.name));
+        const pw = (m.passwords_needed || []).length > 0 ? "\n\n" + t("nas.mv.finishpw", m.passwords_needed.join(", ")) : "";
+        if (!await ask(t("nas.mv.finishq", m.source.name, sh, lu) + pw)) return;
+        await api("POST", p + "/finish");
+        toast(t("nas.mv.finished"));
+      }
+      if (what === "forget") {
+        await api("DELETE", p);
+        setDlg((x) => (x && x.id === m.id ? null : x));
+      }
+    } catch (e) { fail(e); }
+    reload();
+  };
+  const view = dlg && dlg.kind === "view" && d.find((m) => m.id === dlg.id);
+  return html`<div class="card"><${Head} title=${t("nas.mv.dst")} label=${admin && pools.length > 0 && t("nas.mv.new")} onNew=${() => setDlg({ kind: "new" })} />
+    <p class="muted small">${t("nas.mv.dstwhat")}</p>
+    ${pools.length === 0 && html`<p class="warn">${t("nas.mv.nopool")}</p>`}
+    ${d.length === 0 ? html`<p class="muted">${t("nas.mv.none")}</p>` : html`<div class="table-wrap"><table class="data plain mv-tasks">
+      <thead><tr><th>${t("nas.mv.source")}</th><th>${t("nas.mv.mode")}</th><th>${t("nas.mv.items")}</th><th>${t("nas.mv.state")}</th><th>${t("nas.mv.progress")}</th><th>${t("nas.mv.started")}</th><th></th></tr></thead>
+      <tbody>${d.map((m) => html`<tr>
+        <td><b>${m.source.name}</b> <span class="muted small">${m.source.host}</span></td>
+        <td>${t("nas.mv.m." + (m.mode === "pick" ? "files" : "all"))}</td>
+        <td>${m.state === "selecting" ? "–" : ((m.mode === "pick" ? m.pick.items : m.items) || []).length}</td>
+        <td>${mvBadge(m)}${m.error && html`<div class="error small">${mvErr(m)}</div>`}</td>
+        <td style="min-width:12em" class="small">${m.state === "selecting" ? "–" : html`${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} />`}</td>
+        <td>${fmtTime(m.created)}</td>
+        <td class="nowrap"><button class="btn" onClick=${() => setDlg({ kind: "view", id: m.id })}>${t("nas.mv.details")}</button>${" "}
+          ${admin && html`<${MoveActs} m=${m} onAct=${act} />`}</td></tr>`)}</tbody></table></div>`}
+    ${dlg && dlg.kind === "new" && html`<${MoveNew} pools=${pools} onClose=${() => setDlg(null)} onStarted=${(m) => { setDlg({ kind: "view", id: m.id }); reload(); }} />`}
+    ${view && html`<${Dialog} title=${t("nas.mv.viewtitle", view.source.name)} onClose=${() => setDlg(null)} wide=${true}>
+      ${view.mode !== "pick" ? html`<${MoveView} m=${view} onAct=${admin ? act : null} />`
+        : view.state === "selecting" && admin ? html`<${MoveSelect} key=${view.id} m=${view} pools=${pools} onStarted=${reload} onAct=${act} />`
+        : html`<${MovePickView} m=${view} onAct=${admin ? act : null} />`}<//>`}
+  </div>`;
+}
+
 // The sub-tabs: one thing per page instead of one long page.
-export const tabs = ["overview", "storage", "hardware", "shares", "users", "iscsi", "network", "backups"];
+export const tabs = ["overview", "storage", "hardware", "shares", "users", "iscsi", "network", "backups", "move"];
 export const tabLabel = (k) => t("nas.tab." + k);
 
 export default function Page({ base, tab, here, admin, info, st, tick, bump }) {
@@ -2526,5 +3823,6 @@ export default function Page({ base, tab, here, admin, info, st, tick, bump }) {
     ${tab === "iscsi" && html`<${LUNs} admin=${admin} tick=${tick} />`}
     ${tab === "network" && html`<${Net} admin=${admin} />`}
     ${tab === "backups" && html`<${Backups} admin=${admin} tick=${tick} />`}
+    ${tab === "move" && html`<${Moves} admin=${admin} tick=${tick} /><${MoveSource} admin=${admin} tick=${tick} />`}
   </div>`;
 }

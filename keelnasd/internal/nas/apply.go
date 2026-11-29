@@ -36,9 +36,12 @@ type Server struct {
 	serial        int64  // of the last copy written to the pools
 	pendingPasswd []byte // restored Samba passwords not imported yet
 
-	jobs     jobs // background jobs (jobs.go)
-	bk       bkRuntime // backup fetching (backuppull.go)
-	syncJobs bool // tests: a job is finished when its POST answers
+	jobs     jobs         // background jobs (jobs.go)
+	bk       bkRuntime    // backup fetching (backuppull.go)
+	mvl      moveListener // the port other keelNAS take data from (movesrc.go)
+	mv       mvRuntime    // moves from another keelNAS (movedst.go)
+	mvsz     mvSizesRT    // the sizes of the snapshots moves read files from (movepicksrc.go)
+	syncJobs bool         // tests: a job is finished when its POST answers
 	// guests: per share, the names that are only in a folder's list (folders.go), as the last
 	// apply found them; under mu
 	guests map[string][]string

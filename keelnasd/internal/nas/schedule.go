@@ -58,6 +58,8 @@ func (s *Server) Tick(t time.Time, force, only []string) TickResult {
 	if only == nil {
 		s.guestsTick()  // folders.go
 		s.backupTick(t) // backuppull.go
+		s.moveListen()  // movesrc.go: a listen that failed is tried again
+		s.sizesSweep()  // movepicksrc.go: the sizes of snapshots that are gone
 		s.auditTick(t)  // audit.go
 	}
 	s.hmu.Lock()

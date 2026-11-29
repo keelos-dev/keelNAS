@@ -111,6 +111,10 @@ type State struct {
 	BackupKeep *BackupKeep    `json:"backup_keep,omitempty"` // nil = DefaultBackupKeep
 	// KeelVols: guests' disks for keel on this keelNAS (keelvol.go)
 	KeelVols []KeelVol `json:"keel_volumes,omitempty"`
+	// MoveTokens: other keelNAS may take this one's data with these (movesrc.go, docs/09);
+	// MovePort: their HTTPS port (0 = DefaultMovePort)
+	MoveTokens []MoveToken `json:"move_tokens,omitempty"`
+	MovePort   int         `json:"move_port,omitempty"`
 }
 
 // Fresh: nothing set up yet (no pools, users, shares or LUNs). Only then may settings be restored.
@@ -203,6 +207,7 @@ func (s *State) Clone() *State {
 	}
 	c.Directory = s.Directory.clone()
 	c.Backups = slices.Clone(s.Backups)
+	c.MoveTokens = slices.Clone(s.MoveTokens)
 	if s.BackupKeep != nil {
 		k := *s.BackupKeep
 		c.BackupKeep = &k
