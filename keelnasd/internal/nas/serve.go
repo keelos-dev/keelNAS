@@ -44,6 +44,7 @@ func (s *Server) Serve(socket string) error {
 	go s.scrubs.Loop()
 	s.moveListen()    // the port for other keelNAS, only while there is a token (movesrc.go)
 	go s.MoveResume() // moves that were running when keelnasd stopped (movedst.go)
+	go s.BurnResume() // burn-ins that were running (burnin.go)
 
 	// The seed disk (docs/04 section 10): its key and port, then the registration with keel.
 	sd := s.UseSeed()

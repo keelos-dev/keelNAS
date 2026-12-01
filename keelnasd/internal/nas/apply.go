@@ -52,6 +52,7 @@ type Server struct {
 	sdev smartDevs // smartctl's device for each disk (nvme.go)
 
 	scrubs ScrubWatch // the checks as they run and the past ones (scrubperf.go)
+	burn   burnRT     // the burn-ins (burnin.go)
 
 	auditSeen map[string]time.Time // audit.go: the last minute's records, against repeats (the tick's)
 

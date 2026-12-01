@@ -58,8 +58,12 @@ func TestCLIMove(t *testing.T) {
 	if rc, out, _ := run("move", "start", "kbk1.x", "--snapshots", "none"); rc != 0 || !strings.Contains(out, "keelnas move finish c0ffee00") {
 		t.Errorf("start: %d %q", rc, out)
 	}
-	if r := got[len(got)-1]; r.method != "POST" || r.path != "/v1/moves" || !strings.Contains(r.body, `"snapshots":"none"`) {
+	if r := got[len(got)-1]; r.method != "POST" || r.path != "/v1/moves" || !strings.Contains(r.body, `"snapshots":"none"`) || !strings.Contains(r.body, `"remap":false`) {
 		t.Errorf("start request %+v", r)
+	}
+	run("move", "plan", "kbk1.x", "--remap")
+	if r := got[len(got)-1]; r.path != "/v1/move/plan" || !strings.Contains(r.body, `"remap":true`) {
+		t.Errorf("plan --remap request %+v", r)
 	}
 	for _, x := range [][2]string{{"finish", "/v1/moves/c0ffee00/finish"}, {"cancel", "/v1/moves/c0ffee00/cancel"}, {"continue", "/v1/moves/c0ffee00/start"}, {"status", "/v1/moves/c0ffee00"}} {
 		run("move", x[0], "c0ffee00")

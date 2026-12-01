@@ -23,9 +23,10 @@ type Job struct {
 	Dataset  string   `json:"dataset"`
 	Path     string   `json:"path,omitempty"` // acl: the folder of the share, "" = all of it
 	User     string   `json:"user"`
-	State    string   `json:"state"` // counting, running, done, failed
-	Files    int64    `json:"files"` // done so far
-	Total    int64    `json:"total"` // files to do (0 while counting)
+	State    string   `json:"state"`           // counting, running, done, failed
+	Phase    string   `json:"phase,omitempty"` // move: the task's phase (remapping: files/total are the walk's)
+	Files    int64    `json:"files"`           // done so far
+	Total    int64    `json:"total"`           // files to do (0 while counting)
 	Bytes    int64    `json:"bytes"`
 	TotalB   int64    `json:"total_bytes"`
 	Failed   int64    `json:"failed"` // entries that could not be changed

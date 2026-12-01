@@ -442,6 +442,8 @@ const words = {
   "nas.hw.nosmart": "no SMART",
   "nas.hw.h.nvmelog": "NVMe health log (log page 2)",
   "nas.hw.h.title": "{0}: health details",
+  "nas.hw.burning": "zeroing and reading back {0}%",
+  "nas.hw.burnqueue": "zeroing and reading back: queued",
   "nas.tab.move": "Moving",
   "nas.mv.old": "This keelNAS is too old to move data: upgrade it.",
   "nas.mv.src": "Let another keelNAS fetch from here",
@@ -650,10 +652,10 @@ const words = {
   "nas.mv.msg.share.exists": "Share {0} is here already: rename this item or leave it out.",
   "nas.mv.msg.iscsi.exists": "iSCSI target {0} is here already ({1}): rename this item or leave it out.",
   "nas.mv.msg.iscsi.volume": "The iSCSI target's volume would be {0}, not {1}.",
-  "nas.mv.msg.uid.name": "User {0} is uid {1} on the source and uid {2} here.",
-  "nas.mv.msg.uid.id": "Uid {0} is {1} on the source and {2} here.",
-  "nas.mv.msg.gid.name": "Group {0} is gid {1} on the source and gid {2} here.",
-  "nas.mv.msg.gid.id": "Gid {0} is group {1} on the source and {2} here.",
+  "nas.mv.msg.uid.name": "User {0} is uid {1} on the source and uid {2} here. Tick “remap the owners” to move anyway.",
+  "nas.mv.msg.uid.id": "Uid {0} is {1} on the source and {2} here. Tick “remap the owners” to move anyway.",
+  "nas.mv.msg.gid.name": "Group {0} is gid {1} on the source and gid {2} here. Tick “remap the owners” to move anyway.",
+  "nas.mv.msg.gid.id": "Gid {0} is group {1} on the source and {2} here. Tick “remap the owners” to move anyway.",
   "nas.mv.msg.space.all": "Not enough space on {0}: {1} to send, {2} with a tenth kept free, {3} free: {4} missing.",
   "nas.mv.msg.note.keelauthuser": "keelAuth user {0} (uid {1}) is not on this keelNAS: connect it to the same keelAuth.",
   "nas.mv.msg.note.keelauthgrp": "keelAuth group {0} (gid {1}) is not on this keelNAS: connect it to the same keelAuth.",
@@ -663,6 +665,32 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} stays here: {2}",
   "nas.mv.msg.note.dsstays": "{0} stays: {1}",
   "nas.mv.msg.note.apply": "Applying the settings: {0}",
+  "nas.mv.p.remapping": "remapping the owners",
+  "nas.mv.remap": "After the move, give the files to the users here (remap the owners)",
+  "nas.mv.remaphint": "The two keelNAS numbered their users on their own, so the same person has another number here. With this tick, Finish first changes the owner and the permission entries of every file to the numbers here, and only then do the shares go live.",
+  "nas.mv.remapmap": "Owners after the move ({0} file systems are walked at Finish)",
+  "nas.mv.remapname": "Name",
+  "nas.mv.remapthere": "Number there",
+  "nas.mv.remaphere": "Number here",
+  "nas.mv.remapuser": "user",
+  "nas.mv.remapgroup": "group",
+  "nas.mv.remapnew": "made by the move",
+  "nas.mv.remapold": "is here already",
+  "nas.mv.remapnone": "Nothing to remap: every number is the same here.",
+  "nas.mv.finishremap": "\n\nFirst the owners are changed to the numbers here ({0} file systems): with many files this can take long. The shares go live only afterwards.",
+  "nas.mv.remapcol": "Owners",
+  "nas.mv.remapprog": "Remapping the owners: {0} of about {1} entries",
+  "nas.mv.rs.wait": "waiting",
+  "nas.mv.rs.walking": "{0} of about {1}",
+  "nas.mv.rs.done": "done: {0} entries, {1} owners and {2} permission lists changed",
+  "nas.mv.rs.redone": "walked again after a cut-off: {0}×",
+  "nas.mv.msg.uid.kaname": "keelAuth user {0} is uid {1} on the source and uid {2} here: keelAuth users are never remapped; connect both keelNAS to the same keelAuth.",
+  "nas.mv.msg.uid.kaid": "Uid {0} is keelAuth user {1} on the source and {2} here: keelAuth users are never remapped.",
+  "nas.mv.msg.gid.kaname": "keelAuth group {0} is gid {1} on the source and gid {2} here: keelAuth groups are never remapped; connect both keelNAS to the same keelAuth.",
+  "nas.mv.msg.gid.kaid": "Gid {0} is keelAuth group {1} on the source and {2} here: keelAuth groups are never remapped.",
+  "nas.mv.msg.note.remap": "Finish first changes the owners and permission entries in {0} file systems to the numbers here (before the shares go live; long with many files). The snapshots brought along keep the source's numbers: “Previous versions” shows the old owners' numbers.",
+  "nas.mv.msg.remap.entries": "Remapping {0}: {1} entries could not be changed: {2}",
+  "nas.mv.msg.remap.nosnap": "Remapping {0} was cut off and its snapshot {1} is gone: it cannot be walked again safely.",
   "nas.mv.msg.pick.badpath": "Bad path {0}: tick folders or files below the share's top.",
   "nas.mv.msg.pick.nothing": "Nothing ticked.",
   "nas.mv.msg.pick.tree": "{0}: {1}",
@@ -1101,6 +1129,8 @@ const words = {
   "nas.hw.nosmart": "无 SMART",
   "nas.hw.h.nvmelog": "NVMe 健康日志（log page 2）",
   "nas.hw.h.title": "{0} 的健康详情",
+  "nas.hw.burning": "清零并回读中 {0}%",
+  "nas.hw.burnqueue": "清零并回读：排队中",
   "nas.tab.move": "搬迁",
   "nas.mv.old": "这台 keelNAS 太老，不能搬数据：先升级。",
   "nas.mv.src": "让另一台 keelNAS 来取",
@@ -1309,10 +1339,10 @@ const words = {
   "nas.mv.msg.share.exists": "这里已经有共享 {0}：给这一项改个名，或者不带它。",
   "nas.mv.msg.iscsi.exists": "这里已经有 iSCSI 目标 {0}（{1}）：给这一项改个名，或者不带它。",
   "nas.mv.msg.iscsi.volume": "这个 iSCSI 目标的卷会是 {0}，不是 {1}。",
-  "nas.mv.msg.uid.name": "用户 {0} 在源上是 uid {1}，在这里是 uid {2}。",
-  "nas.mv.msg.uid.id": "uid {0} 在源上是 {1}，在这里是 {2}。",
-  "nas.mv.msg.gid.name": "组 {0} 在源上是 gid {1}，在这里是 gid {2}。",
-  "nas.mv.msg.gid.id": "gid {0} 在源上是组 {1}，在这里是 {2}。",
+  "nas.mv.msg.uid.name": "用户 {0} 在源上是 uid {1}，在这里是 uid {2}。勾上“搬完后把属主对到这里的用户”就能搬。",
+  "nas.mv.msg.uid.id": "uid {0} 在源上是 {1}，在这里是 {2}。勾上“搬完后把属主对到这里的用户”就能搬。",
+  "nas.mv.msg.gid.name": "组 {0} 在源上是 gid {1}，在这里是 gid {2}。勾上“搬完后把属主对到这里的用户”就能搬。",
+  "nas.mv.msg.gid.id": "gid {0} 在源上是组 {1}，在这里是 {2}。勾上“搬完后把属主对到这里的用户”就能搬。",
   "nas.mv.msg.space.all": "{0} 上空间不够：要发 {1}，留出一成要 {2}，空闲 {3}，差 {4}。",
   "nas.mv.msg.note.keelauthuser": "keelAuth 用户 {0}（uid {1}）不在这台 keelNAS 上：把它接到同一个 keelAuth。",
   "nas.mv.msg.note.keelauthgrp": "keelAuth 组 {0}（gid {1}）不在这台 keelNAS 上：把它接到同一个 keelAuth。",
@@ -1322,6 +1352,32 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} 留在这里：{2}",
   "nas.mv.msg.note.dsstays": "{0} 留着：{1}",
   "nas.mv.msg.note.apply": "应用设置时：{0}",
+  "nas.mv.p.remapping": "改属主中",
+  "nas.mv.remap": "搬完后把属主对到这里的用户",
+  "nas.mv.remaphint": "两台 keelNAS 各自给用户编号，同一个人在这里的号不一样。勾上以后，“结束”时先把每个文件的属主和权限条目改成这里的号，改完才开始提供共享。",
+  "nas.mv.remapmap": "搬完后的属主（“结束”时要走一遍 {0} 个文件系统）",
+  "nas.mv.remapname": "名字",
+  "nas.mv.remapthere": "那边的号",
+  "nas.mv.remaphere": "这里的号",
+  "nas.mv.remapuser": "用户",
+  "nas.mv.remapgroup": "组",
+  "nas.mv.remapnew": "搬的时候新建",
+  "nas.mv.remapold": "这里已有",
+  "nas.mv.remapnone": "没有要改的：每个号在这里都一样。",
+  "nas.mv.finishremap": "\n\n先把属主改成这里的号（{0} 个文件系统）：文件多的时候要很久。改完才开始提供共享。",
+  "nas.mv.remapcol": "属主",
+  "nas.mv.remapprog": "改属主：{0} / 约 {1} 个条目",
+  "nas.mv.rs.wait": "等着",
+  "nas.mv.rs.walking": "{0} / 约 {1}",
+  "nas.mv.rs.done": "完成：{0} 个条目，改了 {1} 个属主、{2} 份权限",
+  "nas.mv.rs.redone": "中断后回滚重走：{0} 次",
+  "nas.mv.msg.uid.kaname": "keelAuth 用户 {0} 在源上是 uid {1}，在这里是 uid {2}：keelAuth 的用户不改号；把两台 keelNAS 接到同一个 keelAuth。",
+  "nas.mv.msg.uid.kaid": "uid {0} 在源上是 keelAuth 用户 {1}，在这里是 {2}：keelAuth 的用户不改号。",
+  "nas.mv.msg.gid.kaname": "keelAuth 组 {0} 在源上是 gid {1}，在这里是 gid {2}：keelAuth 的组不改号；把两台 keelNAS 接到同一个 keelAuth。",
+  "nas.mv.msg.gid.kaid": "gid {0} 在源上是 keelAuth 组 {1}，在这里是 {2}：keelAuth 的组不改号。",
+  "nas.mv.msg.note.remap": "“结束”时先把 {0} 个文件系统里的属主和权限条目改成这里的号（在提供共享之前；文件多时要很久）。带过来的快照还是源上的号：“以前的版本”里看到的是原来的属主号。",
+  "nas.mv.msg.remap.entries": "改 {0} 的属主：{1} 个条目改不了：{2}",
+  "nas.mv.msg.remap.nosnap": "改 {0} 的属主中断了，而它的快照 {1} 没了：没法安全地重走。",
   "nas.mv.msg.pick.badpath": "路径 {0} 不对：勾共享顶层下面的文件夹或文件。",
   "nas.mv.msg.pick.nothing": "什么都没勾。",
   "nas.mv.msg.pick.tree": "{0}：{1}",
@@ -1760,6 +1816,8 @@ const words = {
   "nas.hw.nosmart": "SMART なし",
   "nas.hw.h.nvmelog": "NVMe ヘルスログ（log page 2）",
   "nas.hw.h.title": "{0} の状態の詳細",
+  "nas.hw.burning": "ゼロ書き込み・読み戻し中 {0}%",
+  "nas.hw.burnqueue": "ゼロ書き込み・読み戻し：待機中",
   "nas.tab.move": "移行",
   "nas.mv.old": "この keelNAS は古いためデータを移せません：アップグレードしてください。",
   "nas.mv.src": "別の keelNAS に取りに来させる",
@@ -1968,10 +2026,10 @@ const words = {
   "nas.mv.msg.share.exists": "共有 {0} はここに既にあります：名前を変えるか、この項目を外してください。",
   "nas.mv.msg.iscsi.exists": "iSCSI ターゲット {0} はここに既にあります（{1}）：名前を変えるか、この項目を外してください。",
   "nas.mv.msg.iscsi.volume": "この iSCSI ターゲットのボリュームは {1} ではなく {0} になります。",
-  "nas.mv.msg.uid.name": "ユーザー {0} は移行元で uid {1}、ここで uid {2} です。",
-  "nas.mv.msg.uid.id": "uid {0} は移行元で {1}、ここで {2} です。",
-  "nas.mv.msg.gid.name": "グループ {0} は移行元で gid {1}、ここで gid {2} です。",
-  "nas.mv.msg.gid.id": "gid {0} は移行元でグループ {1}、ここで {2} です。",
+  "nas.mv.msg.uid.name": "ユーザー {0} は移行元で uid {1}、ここで uid {2} です。「所有者を合わせる」をチェックすれば移行できます。",
+  "nas.mv.msg.uid.id": "uid {0} は移行元で {1}、ここで {2} です。「所有者を合わせる」をチェックすれば移行できます。",
+  "nas.mv.msg.gid.name": "グループ {0} は移行元で gid {1}、ここで gid {2} です。「所有者を合わせる」をチェックすれば移行できます。",
+  "nas.mv.msg.gid.id": "gid {0} は移行元でグループ {1}、ここで {2} です。「所有者を合わせる」をチェックすれば移行できます。",
   "nas.mv.msg.space.all": "{0} の容量が足りません：送るのは {1}、1 割の余裕を含めて {2}、空き {3}、不足 {4}。",
   "nas.mv.msg.note.keelauthuser": "keelAuth ユーザー {0}（uid {1}）はこの keelNAS にいません：同じ keelAuth に接続してください。",
   "nas.mv.msg.note.keelauthgrp": "keelAuth グループ {0}（gid {1}）はこの keelNAS にありません：同じ keelAuth に接続してください。",
@@ -1981,6 +2039,32 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} はここに残ります：{2}",
   "nas.mv.msg.note.dsstays": "{0} は残ります：{1}",
   "nas.mv.msg.note.apply": "設定の適用：{0}",
+  "nas.mv.p.remapping": "所有者を変更中",
+  "nas.mv.remap": "移行後に所有者をここのユーザーに合わせる",
+  "nas.mv.remaphint": "2 台の keelNAS はそれぞれ独自にユーザー番号を付けるため、同じ人でもここでは番号が違います。チェックすると「完了」の時にまず全ファイルの所有者とアクセス権エントリをここの番号に変え、その後で共有を公開します。",
+  "nas.mv.remapmap": "移行後の所有者（「完了」時に {0} 個のファイルシステムを走査）",
+  "nas.mv.remapname": "名前",
+  "nas.mv.remapthere": "移行元の番号",
+  "nas.mv.remaphere": "ここの番号",
+  "nas.mv.remapuser": "ユーザー",
+  "nas.mv.remapgroup": "グループ",
+  "nas.mv.remapnew": "移行で作成",
+  "nas.mv.remapold": "ここに既存",
+  "nas.mv.remapnone": "変更するものはありません：番号はすべてここと同じです。",
+  "nas.mv.finishremap": "\n\nまず所有者をここの番号に変えます（{0} 個のファイルシステム）：ファイルが多いと時間がかかります。共有の公開はその後です。",
+  "nas.mv.remapcol": "所有者",
+  "nas.mv.remapprog": "所有者を変更中：{0} / 約 {1} 項目",
+  "nas.mv.rs.wait": "待機中",
+  "nas.mv.rs.walking": "{0} / 約 {1}",
+  "nas.mv.rs.done": "完了：{0} 項目、所有者 {1} 件・アクセス権 {2} 件を変更",
+  "nas.mv.rs.redone": "中断後にロールバックしてやり直し：{0} 回",
+  "nas.mv.msg.uid.kaname": "keelAuth ユーザー {0} は移行元で uid {1}、ここで uid {2} です：keelAuth のユーザーは番号を変えません。両方の keelNAS を同じ keelAuth に接続してください。",
+  "nas.mv.msg.uid.kaid": "uid {0} は移行元で keelAuth ユーザー {1}、ここで {2} です：keelAuth のユーザーは番号を変えません。",
+  "nas.mv.msg.gid.kaname": "keelAuth グループ {0} は移行元で gid {1}、ここで gid {2} です：keelAuth のグループは番号を変えません。両方の keelNAS を同じ keelAuth に接続してください。",
+  "nas.mv.msg.gid.kaid": "gid {0} は移行元で keelAuth グループ {1}、ここで {2} です：keelAuth のグループは番号を変えません。",
+  "nas.mv.msg.note.remap": "「完了」時にまず {0} 個のファイルシステムの所有者とアクセス権エントリをここの番号に変えます（共有の公開前。ファイルが多いと時間がかかります）。持ってきたスナップショットは移行元の番号のままです：「以前のバージョン」では元の所有者の番号が見えます。",
+  "nas.mv.msg.remap.entries": "{0} の所有者変更：{1} 項目を変更できませんでした：{2}",
+  "nas.mv.msg.remap.nosnap": "{0} の所有者変更が中断され、そのスナップショット {1} がありません：安全にやり直せません。",
   "nas.mv.msg.pick.badpath": "パス {0} が正しくありません：共有の最上位より下のフォルダーかファイルを選んでください。",
   "nas.mv.msg.pick.nothing": "何も選ばれていません。",
   "nas.mv.msg.pick.tree": "{0}：{1}",
@@ -2956,7 +3040,8 @@ function DiskHealth({ d, path, onClose }) {
 
 // Hardware: every disk with what SMART says now (keelnasd GET /v1/hardware, keelNAS docs/04
 // section 15), like the host's own hardware page: read when the tab opens and every minute while it is open. An older keelnasd
-// has no such route: say so instead of a table.
+// has no such route: say so instead of a table. A disk being zeroed and read back has a badge (the
+// burn-in is started and shown on keel's own comparison page, keelNAS docs/04 section 15.4).
 function Hardware() {
   const [h, setH] = useState(null);
   const [err, setErr] = useState("");
@@ -2994,7 +3079,8 @@ function Hardware() {
     ${groups.map((g) => html`${grouped && html`<tr class="vgroup"><td colspan="9"><b>${g.c ? g.c.name : t("nas.hw.virtual")}</b>
         <span class="muted small"> ${[g.c && g.c.desc, g.c && g.c.pci, t("nas.hw.ndisks", g.disks.length)].filter(Boolean).join(" · ")}</span></td></tr>`}
       ${g.disks.map((d) => html`<tr>
-      <td style=${grouped ? "padding-left:22px" : null}><b>${d.name}</b> <span class="muted small">${d.protocol || ""}${d.ssd ? " SSD" : ""}</span></td>
+      <td style=${grouped ? "padding-left:22px" : null}><b>${d.name}</b> <span class="muted small">${d.protocol || ""}${d.ssd ? " SSD" : ""}</span>
+        ${d.burn_in && html` <span class="badge warn small">${d.burn_in.queued ? t("nas.hw.burnqueue") : t("nas.hw.burning", Math.floor(d.burn_in.percent))}</span>`}</td>
       <td data-l=${t("nas.hw.model")}>${dash(d.model)}${d.firmware ? html` <span class="muted small">${d.firmware}</span>` : ""}</td>
       <td data-l=${t("nas.hw.serial")}>${dash(d.serial)}</td><td data-l=${t("nas.hw.size")}>${gb(d.size)}</td>
       <td data-l=${t("nas.hw.storage")}>${d.system ? html`<span class="muted">${t("nas.hw.system")}</span>` : dash(d.pool)}</td>
@@ -3314,11 +3400,23 @@ function MovePlanView({ p }) {
         <td>${t("nas.mv.nsnaps", (it.snaps || []).length)}</td><td>${gib(it.estimate)}</td></tr>`)}</tbody></table></div>`}
     ${groups.map(([g, l]) => html`<div class="error mv-prob"><b class="small">${t("nas.mv.prob." + g)}</b>
       <ul class="small" style=${mvList}>${l.map((x) => html`<li>${x.item ? html`<span class="mono">${x.item}</span>: ` : ""}${mvMsg(x)}</li>`)}</ul></div>`)}
+    ${p.remap && html`<${MoveRemapTable} r=${p.remap} n=${p.remap_datasets} />`}
     ${p.ok && html`<p class="small"><span class="badge ok">${t("nas.mv.okb")}</span> ${t("nas.mv.ok")}</p>`}
     ${pw.length > 0 && html`<p class="warn small">${t("nas.mv.pwlist", pw.join(", "))}</p>`}
     ${notes.length > 0 && html`<div class="muted small"><b>${t("nas.mv.notes")}</b><ul style=${mvList}>${notes.map((n) => html`<li>${mvMsg(n)}</li>`)}</ul></div>`}
     ${nt.length > 0 && html`<p class="muted small">${t("nas.mv.nottaken", nt.join(", "))}</p>`}
   </div>`;
+}
+
+// MoveRemapTable: the numbers the remap gives (name, there → here); r: {users, groups}.
+function MoveRemapTable({ r, n }) {
+  const rows = [...(r.users || []).map((x) => ({ ...x, g: false })), ...(r.groups || []).map((x) => ({ ...x, g: true }))];
+  if (rows.length === 0) return html`<p class="muted small mv-remap">${t("nas.mv.remapnone")}</p>`;
+  return html`<div class="mv-remap"><b class="small">${t("nas.mv.remapmap", n)}</b>
+    <div class="table-wrap" style=${mvList}><table class="data plain">
+      <thead><tr><th>${t("nas.mv.remapname")}</th><th></th><th>${t("nas.mv.remapthere")}</th><th></th><th>${t("nas.mv.remaphere")}</th><th></th></tr></thead>
+      <tbody>${rows.map((x) => html`<tr><td><b>${x.name}</b></td><td class="muted small">${t(x.g ? "nas.mv.remapgroup" : "nas.mv.remapuser")}</td>
+        <td class="mono">${x.from}</td><td>→</td><td class="mono">${x.to}</td><td class="muted small">${t(x.new ? "nas.mv.remapnew" : "nas.mv.remapold")}</td></tr>`)}</tbody></table></div></div>`;
 }
 
 // MoveAll: mode 1 (docs/09 §4.1): which datasets, which snapshots, renames, the storage here;
@@ -3332,10 +3430,11 @@ function MoveAll({ token, pair, pools, onStarted }) {
   const [snaps, setSnaps] = useState("all");
   const [pick, setPick] = useState(() => Object.fromEntries(ds.map((x) => [x.name, (x.snapshots || []).map((s) => s.name)])));
   const [pool, setPool] = useState(pools[0] ? pools[0].name : "");
+  const [remap, setRemap] = useState(false); // 搬完后改属主 (§11.9)
   const [plan, setPlan] = useState(null); // {req (as sent), p}
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const req = () => ({ token, pool, items: ds.filter((x) => on[x.name]).map((x) => {
+  const req = () => ({ token, pool, remap, items: ds.filter((x) => on[x.name]).map((x) => {
     const it = { dataset: x.name, snapshots: snaps };
     if (snaps === "pick") it.pick = pick[x.name] || [];
     if ((ren[x.name] || "").trim()) it.rename = ren[x.name].trim();
@@ -3344,13 +3443,18 @@ function MoveAll({ token, pair, pools, onStarted }) {
   const cur = JSON.stringify(req());
   const fresh = !!plan && plan.req === cur;
   const none = !ds.some((x) => on[x.name]);
-  const run = async (start) => {
+  const run = async (start, body) => {
+    const b = body || cur;
     setBusy(true); setErr("");
     try {
-      if (start) onStarted(await api("POST", NB + "/moves", JSON.parse(cur)));
-      else setPlan({ req: cur, p: await api("POST", NB + "/move/plan", JSON.parse(cur)) });
+      if (start) onStarted(await api("POST", NB + "/moves", JSON.parse(b)));
+      else setPlan({ req: b, p: await api("POST", NB + "/move/plan", JSON.parse(b)) });
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
+  // the tick shows when the check found clashes remap takes away (or while it is on); ticking
+  // checks again at once, so the map shows
+  const showRemap = remap || (fresh && plan.p.remap_possible);
+  const tickRemap = (v) => { setRemap(v); run(false, JSON.stringify({ ...JSON.parse(cur), remap: v })); };
   const row = (x) => html`<tr>
     <td><label class="check"><input type="checkbox" checked=${!!on[x.name]} onChange=${(e) => { const v = e.target.checked; setOn((o) => ({ ...o, [x.name]: v })); }} /> <span class="mono small">${x.name}</span></label></td>
     <td>${x.share ? t("nas.mv.kind.share", x.share) : x.lun ? t("nas.mv.kind.lun", x.lun) : t("nas.mv.kind.none")}</td>
@@ -3376,6 +3480,8 @@ function MoveAll({ token, pair, pools, onStarted }) {
             <td title=${s.name}>${fmtTime(s.time)}</td><td>${tr("nas.class." + s.class, s.class)}</td><td>${gib(s.used)}</td></tr>`)}</tbody></table></div>`}</details>`; })}
     ${pools.length > 1 && html`<label>${t("nas.mv.pool")}<select value=${pool} onChange=${(e) => setPool(e.target.value)}>${pools.map((p, i) => html`<option value=${p.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
     ${plan && !fresh && html`<p class="muted small">${t("nas.mv.stale")}</p>`}
+    ${showRemap && html`<div class="mv-remaptick"><label class="check"><input type="checkbox" checked=${remap} disabled=${busy} onChange=${(e) => tickRemap(e.target.checked)} /> <b>${t("nas.mv.remap")}</b></label>
+      <p class="muted small">${t("nas.mv.remaphint")}</p></div>`}
     ${fresh && html`<${MovePlanView} p=${plan.p} />`}
     ${err && html`<p class="error">${err}</p>`}
     <div class="actions"><button type="button" class=${fresh && plan.p.ok ? "btn" : "primary"} disabled=${busy || none} onClick=${() => run(false)}>${t("nas.mv.check")}</button>
@@ -3682,19 +3788,30 @@ function MoveNew({ pools, onStarted, onClose }) {
 }
 
 // MoveView: one task: per dataset how far, and what can be done with it now.
+// mvRemapSum: [entries walked, about how many] of a task's remap
+const mvRemapSum = (m) => (m.items || []).reduce((a, it) => (it.remap ? [a[0] + it.remap.files, a[1] + Math.max(it.remap.total, it.remap.files)] : a), [0, 0]);
+const mvRemapState = (r) => (!r || !r.state ? t("nas.mv.rs.wait") : r.state === "walking" ? t("nas.mv.rs.walking", r.files, Math.max(r.total, r.files))
+  : t("nas.mv.rs.done", r.files, r.owners, r.acls)) + (r && r.redone > 0 ? " · " + t("nas.mv.rs.redone", r.redone) : "");
+const mvRemapFS = (m) => (m.remap ? (m.items || []).filter((it) => it.type === "filesystem").length : 0);
+
 function MoveView({ m, onAct }) {
   const s = mvState(m);
   const its = m.items || [];
   const pw = m.passwords_needed || [];
+  const rfs = mvRemapFS(m);
+  const [rw, rt] = mvRemapSum(m);
   return html`<div class="stack mv-view">
     <p class="small">${mvBadge(m)} <span class="muted">${m.source.host}:${m.source.port} · keelNAS ${m.source.version} · ${t("nas.mv.started")} ${fmtTime(m.created)}${m.finished ? " · " + t("nas.mv.ended") + " " + fmtTime(m.finished) : ""}</span></p>
     ${m.error && html`<p class="error small">${mvErr(m)}</p>`}
     <div class="small">${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} /></div>
+    ${m.phase === "remapping" && html`<div class="small mv-remapprog">${t("nas.mv.remapprog", rw, rt)}<${Bar} pct=${mvPct(rw, rt)} /></div>`}
     <div class="table-wrap"><table class="data plain">
-      <thead><tr><th>${t("nas.mv.from")}</th><th>${t("nas.mv.to")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.snaps")}</th><th>${t("nas.mv.bytes")}</th></tr></thead>
+      <thead><tr><th>${t("nas.mv.from")}</th><th>${t("nas.mv.to")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.mv.snaps")}</th><th>${t("nas.mv.bytes")}</th>${rfs > 0 && html`<th>${t("nas.mv.remapcol")}</th>`}</tr></thead>
       <tbody>${its.map((it) => html`<tr><td class="mono small">${it.source}</td><td class="mono small">${it.target}</td><td>${mvKind(it)}</td>
         <td>${t("nas.mv.of", (it.done || []).length, (it.snaps || []).length + 1)}</td>
-        <td style="min-width:12em" class="small">${mvAmount(it.bytes, it.estimate)}<${Bar} pct=${mvPct(it.bytes, it.estimate)} /></td></tr>`)}</tbody></table></div>
+        <td style="min-width:12em" class="small">${mvAmount(it.bytes, it.estimate)}<${Bar} pct=${mvPct(it.bytes, it.estimate)} /></td>
+        ${rfs > 0 && html`<td class="small">${it.type === "filesystem" ? mvRemapState(it.remap) : "–"}</td>`}</tr>`)}</tbody></table></div>
+    ${m.remap && s !== "done" && html`<${MoveRemapTable} r=${m.remap} n=${rfs} />`}
     <p class="muted small">${t("nas.mv.snapsnote")}</p>
     ${s === "received" && html`<p class="small">${t("nas.mv.receivednote")}</p>`}
     ${(s === "received" || s === "done") && pw.length > 0 && html`<p class="warn small">${t("nas.mv.pwlist", pw.join(", "))}</p>`}
@@ -3760,7 +3877,8 @@ function Moves({ admin, tick }) {
       if (what === "finish" && !pick) {
         const sh = names((m.shares || []).map((x) => x.name)), lu = names((m.luns || []).map((x) => x.name));
         const pw = (m.passwords_needed || []).length > 0 ? "\n\n" + t("nas.mv.finishpw", m.passwords_needed.join(", ")) : "";
-        if (!await ask(t("nas.mv.finishq", m.source.name, sh, lu) + pw)) return;
+        const rm = mvRemapFS(m) > 0 ? t("nas.mv.finishremap", mvRemapFS(m)) : "";
+        if (!await ask(t("nas.mv.finishq", m.source.name, sh, lu) + rm + pw)) return;
         await api("POST", p + "/finish");
         toast(t("nas.mv.finished"));
       }
@@ -3782,7 +3900,8 @@ function Moves({ admin, tick }) {
         <td>${t("nas.mv.m." + (m.mode === "pick" ? "files" : "all"))}</td>
         <td>${m.state === "selecting" ? "–" : ((m.mode === "pick" ? m.pick.items : m.items) || []).length}</td>
         <td>${mvBadge(m)}${m.error && html`<div class="error small">${mvErr(m)}</div>`}</td>
-        <td style="min-width:12em" class="small">${m.state === "selecting" ? "–" : html`${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} />`}</td>
+        <td style="min-width:12em" class="small">${m.state === "selecting" ? "–" : m.phase === "remapping" ? (([a, b]) => html`${t("nas.mv.remapprog", a, b)}<${Bar} pct=${mvPct(a, b)} />`)(mvRemapSum(m))
+          : html`${mvAmount(m.bytes, m.estimate)}<${Bar} pct=${mvPct(m.bytes, m.estimate)} />`}</td>
         <td>${fmtTime(m.created)}</td>
         <td class="nowrap"><button class="btn" onClick=${() => setDlg({ kind: "view", id: m.id })}>${t("nas.mv.details")}</button>${" "}
           ${admin && html`<${MoveActs} m=${m} onAct=${act} />`}</td></tr>`)}</tbody></table></div>`}

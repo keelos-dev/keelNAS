@@ -23,7 +23,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,26 +68,31 @@ type MoveItem struct {
 	Estimate int64             `json:"estimate"`
 	Bytes    int64             `json:"bytes"`
 	Made     bool              `json:"made"` // the dataset here was made by this task
+	// Remap: the walk of this file system at finish (moveremap.go), nil = none (yet)
+	Remap *mvItemRemap `json:"remap,omitempty"`
 }
 
 func (it MoveItem) steps() []string { return append(slices.Clone(it.Snaps), it.End) }
 
 // MoveTask is one move from another keelNAS.
 type MoveTask struct {
-	ID        string     `json:"id"`
-	Mode      string     `json:"mode,omitempty"`  // "" = mode 1 (whole datasets), pick = mode 2 (movepickdst.go)
-	Pick      *MovePick  `json:"pick,omitempty"`  // mode 2
-	State     string     `json:"state"`           // (pick: selecting,) running, failed, received (waiting for finish), done, cancelled
-	Phase     string     `json:"phase,omitempty"` // snapshot, estimate, transfer, settings
-	Error     string     `json:"error,omitempty"`
-	Created   string     `json:"created"`
-	Updated   string     `json:"updated"`
-	Finished  string     `json:"finished,omitempty"`
-	Source    MoveSource `json:"source"`
-	Pool      string     `json:"pool"`
-	Items     []MoveItem `json:"items"`
-	Users     []User     `json:"users"`  // local users made with the source's uid
-	Groups    []mvGroup  `json:"groups"` // local groups made with the source's gid
+	ID       string     `json:"id"`
+	Mode     string     `json:"mode,omitempty"`  // "" = mode 1 (whole datasets), pick = mode 2 (movepickdst.go)
+	Pick     *MovePick  `json:"pick,omitempty"`  // mode 2
+	State    string     `json:"state"`           // (pick: selecting,) running, failed, received (waiting for finish), done, cancelled
+	Phase    string     `json:"phase,omitempty"` // snapshot, estimate, transfer, settings; remapping (finish with Remap)
+	Error    string     `json:"error,omitempty"`
+	Created  string     `json:"created"`
+	Updated  string     `json:"updated"`
+	Finished string     `json:"finished,omitempty"`
+	Source   MoveSource `json:"source"`
+	Pool     string     `json:"pool"`
+	Items    []MoveItem `json:"items"`
+	Users    []User     `json:"users"`  // local users made (the source's uid, or the remapped one)
+	Groups   []mvGroup  `json:"groups"` // local groups made (likewise)
+	// Remap: the source's numbers that are other ones here, applied at finish before the
+	// shares go live (moveremap.go); nil = the numbers stay
+	Remap     *MoveRemap `json:"remap,omitempty"`
 	Retention Retention  `json:"retention"`
 	Shares    []Share    `json:"shares"` // turned on at finish
 	LUNs      []LUN      `json:"luns"`   // iSCSI targets: off until finish
@@ -121,6 +125,15 @@ type mvProg struct {
 	item      atomic.Int64
 	itemBytes atomic.Int64
 	rerun     atomic.Int64 // -1 = no rerun running
+	// the file system being remapped (index + 1, 0 = none) and its entries so far
+	remapItem, remapFiles atomic.Int64
+}
+
+func (p *mvProg) remapAt(i int, n int64) {
+	if p != nil {
+		p.remapFiles.Store(n)
+		p.remapItem.Store(int64(i) + 1)
+	}
 }
 
 func newProg() *mvProg {
@@ -142,6 +155,7 @@ func (p *mvProg) idle() {
 	if p != nil {
 		p.item.Store(0)
 		p.rerun.Store(-1)
+		p.remapItem.Store(0)
 	}
 }
 
@@ -158,6 +172,11 @@ func (p *mvProg) overlay(c *MoveTask) {
 	}
 	if r := p.rerun.Load(); r >= 0 && c.Pick != nil {
 		c.Pick.RerunBytes = r
+	}
+	if i := int(p.remapItem.Load()) - 1; i >= 0 && i < len(c.Items) {
+		if r := c.Items[i].Remap; r != nil && r.State == "walking" {
+			r.Files = p.remapFiles.Load()
+		}
 	}
 	c.sumBytes()
 }
@@ -290,9 +309,19 @@ func (s *Server) moveJobs() []Job {
 	var out []Job
 	for _, t := range s.mvList() {
 		errs := []string{}
-		out = append(out, Job{ID: "move-" + t.ID, Kind: "move", Dataset: t.Source.Name, State: t.State,
+		j := Job{ID: "move-" + t.ID, Kind: "move", Dataset: t.Source.Name, State: t.State, Phase: t.Phase,
 			Bytes: t.Bytes, TotalB: t.Estimate, Error: t.Error, Errors: errs, Started: t.Created, Finished: t.Finished,
-			Files: int64(len(t.Items))})
+			Files: int64(len(t.Items))}
+		if t.Phase == "remapping" { // files: the entries walked so far, total: about how many
+			j.Files = 0
+			for _, it := range t.Items {
+				if it.Remap != nil {
+					j.Files += it.Remap.Files
+					j.Total += max(it.Remap.Total, it.Remap.Files)
+				}
+			}
+		}
+		out = append(out, j)
 	}
 	return append(out, s.sizesJobs()...)
 }
@@ -356,6 +385,9 @@ type moveReq struct {
 	Items []moveItemReq `json:"items"` // none = every dataset with a share or a LUN
 	// Snapshots: the choice for the default items (all, none)
 	Snapshots string `json:"snapshots"`
+	// Remap: uid/gid clashes are no problem: the owners are changed to the numbers here at
+	// finish (moveremap.go)
+	Remap bool `json:"remap"`
 }
 
 type moveProblem struct {
@@ -384,6 +416,11 @@ type movePlan struct {
 	Notes           []moveMsg     `json:"notes"`
 	Problems        []moveProblem `json:"problems"`
 	NotTaken        []string      `json:"not_taken"` // the source's other datasets
+	// Remap: the map (only with the request's remap); RemapDatasets: the file systems it
+	// walks; RemapPossible: remap would take away every uid/gid problem (or has work to do)
+	Remap         *MoveRemap `json:"remap,omitempty"`
+	RemapDatasets int        `json:"remap_datasets"`
+	RemapPossible bool       `json:"remap_possible"`
 }
 
 func humanBytes(n int64) string {
@@ -559,7 +596,10 @@ func (s *Server) movePlanFor(ctx context.Context, req moveReq) (*movePlan, error
 	if len(p.Items) == 0 && len(p.Problems) == 0 {
 		prob("item", "", "item.nothing")
 	}
-	s.movePeople(in, p, prob)
+	s.movePeople(in, p, req.Remap, prob)
+	if p.RemapDatasets = remapCount(p.Items, p.Remap); p.RemapDatasets > 0 {
+		p.Notes = append(p.Notes, mvMsg("note.remap", p.RemapDatasets))
+	}
 	// space (docs/09 §4.1 step 4)
 	for i := range p.Items {
 		it := &p.Items[i]
@@ -579,91 +619,6 @@ func (s *Server) movePlanFor(ctx context.Context, req moveReq) (*movePlan, error
 	}
 	p.OK = len(p.Problems) == 0
 	return p, nil
-}
-
-// movePeople: local users and groups are made with the source's ids; an id or name that is
-// someone else here refuses the move (zfs send carries the numbers).
-func (s *Server) movePeople(in *mvInfo, p *movePlan, prob func(kind, item, code string, a ...any)) {
-	st := s.State()
-	users := map[string]int{}
-	if pw, err := s.pwUsers(); err == nil {
-		for _, u := range pw {
-			users[u.Name] = u.UID
-		}
-	}
-	for _, u := range st.Users {
-		users[u.Name] = u.UID
-	}
-	groups := map[string]int{}
-	if pg, err := s.pwGroups(); err == nil {
-		for _, g := range pg {
-			groups[g.Name] = g.GID
-		}
-	}
-	known := map[string]bool{}
-	for _, u := range in.Users {
-		if have, ok := users[u.Name]; ok {
-			if have != u.UID {
-				prob("uid", u.Name, "uid.name", u.Name, u.UID, have)
-			}
-			known[u.Name] = true
-			continue
-		}
-		clash := false
-		for n, id := range users {
-			if id == u.UID {
-				prob("uid", u.Name, "uid.id", u.UID, u.Name, n)
-				clash = true
-			}
-		}
-		if clash {
-			continue
-		}
-		if u.Kind == "local" {
-			p.Users = append(p.Users, User{Name: u.Name, UID: u.UID})
-			p.PasswordsNeeded = append(p.PasswordsNeeded, u.Name)
-			known[u.Name] = true
-		} else {
-			p.Notes = append(p.Notes, mvMsg("note.keelauthuser", u.Name, u.UID))
-		}
-	}
-	for _, g := range in.Groups {
-		if have, ok := groups[g.Name]; ok {
-			if have != g.GID {
-				prob("gid", g.Name, "gid.name", g.Name, g.GID, have)
-			}
-			known["@"+g.Name] = true
-			continue
-		}
-		clash := false
-		for n, id := range groups {
-			if id == g.GID {
-				prob("gid", g.Name, "gid.id", g.GID, g.Name, n)
-				clash = true
-			}
-		}
-		if clash {
-			continue
-		}
-		if g.Kind == "local" {
-			p.Groups = append(p.Groups, g)
-			known["@"+g.Name] = true
-		} else {
-			p.Notes = append(p.Notes, mvMsg("note.keelauthgrp", g.Name, g.GID))
-		}
-	}
-	for _, sh := range p.Shares {
-		var unknown []string
-		for _, n := range slices.Concat(sh.RW, sh.RO, sh.Managers) {
-			if !known[n] && !st.Principal(n) {
-				unknown = append(unknown, n)
-			}
-		}
-		if len(unknown) > 0 {
-			p.Notes = append(p.Notes, mvMsg("note.unknownnames", sh.Name, strings.Join(unknown, ", ")))
-		}
-	}
-	sort.Strings(p.PasswordsNeeded)
 }
 
 // ---- the task ----
@@ -741,6 +696,10 @@ func (s *Server) mvRun(ctx context.Context, t *MoveTask, prog *mvProg) {
 	defer prog.idle()
 	if t.Mode == modePick {
 		s.pickRun(ctx, t, prog)
+		return
+	}
+	if t.Phase == "remapping" { // finish with a map, begun or cut off
+		s.mvRemapRun(ctx, t, prog)
 		return
 	}
 	src := t.Source.backup()
@@ -978,7 +937,8 @@ func (s *Server) mvSettings(t *MoveTask) error {
 }
 
 // mvFinish ("结束"): the datasets read-write and mounted, the shares and iSCSI targets on, the
-// end snapshots gone on both sides.
+// end snapshots gone on both sides. With a map (Remap) it is a background phase "remapping"
+// first (moveremap.go), which ends in the same steps; the answer is then the running task.
 func (s *Server) mvFinish(ctx context.Context, id string) (*MoveTask, error) {
 	t := s.mvGet(id)
 	if t == nil {
@@ -990,21 +950,46 @@ func (s *Server) mvFinish(ctx context.Context, id string) (*MoveTask, error) {
 	if t.Running || t.State != "received" {
 		return nil, conflict("move %s is %s: finish needs everything received", id, t.State)
 	}
+	if remapCount(t.Items, t.Remap) > 0 {
+		t.State, t.Phase = "running", "remapping"
+		s.mvPut(t)
+		if err := s.mvStart(id); err != nil {
+			return nil, err
+		}
+		return s.mvGet(id), nil
+	}
+	if err := s.mvFinishPrep(t); err != nil {
+		return nil, err
+	}
+	return s.mvFinishTail(ctx, t)
+}
+
+// mvFinishPrep: the datasets read-write and mounted (again: idempotent); nothing is shared yet.
+func (s *Server) mvFinishPrep(t *MoveTask) error {
 	for _, it := range t.Items {
 		if _, err := s.run("", "zfs", "inherit", "readonly", it.Target); err != nil {
-			return nil, err
+			return err
 		}
 		if it.Type == "filesystem" {
 			if parentOf(it.Target) == t.Pool+"/shares" {
 				if _, err := s.run("", "zfs", "set", "mountpoint="+SharePath(it.Target[strings.LastIndexByte(it.Target, '/')+1:]), it.Target); err != nil {
-					return nil, err
+					return err
 				}
 			}
 			if out, err := s.run("", "zfs", "mount", it.Target); err != nil && !strings.Contains(out, "already mounted") {
-				return nil, err
+				return err
 			}
 		}
-		if it.End != "" {
+	}
+	return nil
+}
+
+// mvFinishTail: the end snapshots go, the shares and iSCSI targets go live, the task is done.
+// The shares' lists are names: apply writes the share roots' ACLs with the numbers here, which
+// after a remap are the ones the walk wrote into the files below.
+func (s *Server) mvFinishTail(ctx context.Context, t *MoveTask) (*MoveTask, error) {
+	for _, it := range t.Items {
+		if it.End != "" && s.snapsOf(it.Target)[it.End] {
 			if _, err := s.run("", "zfs", "destroy", it.Target+"@"+it.End); err != nil {
 				t.Notes = append(t.Notes, mvMsg("note.snapstays", it.Target, it.End, err))
 			}
@@ -1036,9 +1021,9 @@ func (s *Server) mvFinish(ctx context.Context, id string) (*MoveTask, error) {
 		t.Notes = append(t.Notes, mvMsg("note.apply", strings.Join(errs, "; ")))
 	}
 	s.mvReleaseEnds(ctx, t)
-	t.State, t.Finished = "done", s.now().Format(time.RFC3339)
+	t.State, t.Phase, t.Finished = "done", "", s.now().Format(time.RFC3339)
 	s.mvPut(t)
-	s.Log.Printf("move %s: finished", id)
+	s.Log.Printf("move %s: finished", t.ID)
 	return t, nil
 }
 
@@ -1153,6 +1138,9 @@ func (s *Server) postMove(r *http.Request) (any, error) {
 	t := &MoveTask{ID: hex.EncodeToString(b), State: "running", Created: now, Source: p.Source, Pool: p.Pool, Items: p.Items,
 		Users: p.Users, Groups: p.Groups, Retention: p.Retention, Shares: p.Shares, LUNs: p.LUNs,
 		PasswordsNeeded: p.PasswordsNeeded, Notes: p.Notes}
+	if !p.Remap.empty() {
+		t.Remap = p.Remap
+	}
 	for i := range t.Items {
 		t.Items[i].Estimate = 0
 	}

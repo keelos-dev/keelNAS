@@ -11,6 +11,7 @@ import (
 	"keelnas/internal/cli"
 	"keelnas/internal/nas"
 	"keelnas/internal/sys"
+	"keelnas/pkg/disktest"
 )
 
 var version = "dev"
@@ -21,6 +22,12 @@ func main() {
 		switch {
 		case len(args) > 0 && args[0] == "serve":
 			serve()
+			return
+		case len(args) > 0 && args[0] == "_burnin": // a burn-in's I/O, started by keelnasd serve (pkg/disktest)
+			if err := disktest.BurnInChild(os.Stdin, os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, "keelnasd _burnin:", err)
+				os.Exit(1)
+			}
 			return
 		case len(args) > 0 && args[0] == "version":
 			fmt.Println("keelnasd", version)

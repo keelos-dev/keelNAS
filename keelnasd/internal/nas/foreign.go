@@ -66,7 +66,7 @@ func (s *Server) checkedDisks() ([]Disk, error) {
 	tables := ParseGpartShow(gp)
 	for i := range disks {
 		d := &disks[i]
-		if d.Pool != "" || d.System {
+		if d.Pool != "" || d.System || s.burning(d.Name) { // being zeroed: not probed (below)
 			continue
 		}
 		if p, ok := byDisk[d.Name]; ok {
@@ -136,6 +136,9 @@ func (s *Server) checkedDisks() ([]Disk, error) {
 		}
 	}
 	for i := range disks {
+		if s.burning(disks[i].Name) { // being zeroed: no storage takes it (burnin.go)
+			disks[i].Content = "burn-in"
+		}
 		disks[i].Free = disks[i].Pool == "" && !disks[i].System && disks[i].Content == ""
 	}
 	return disks, nil
@@ -152,6 +155,8 @@ func diskBusy(d Disk) string {
 		return "disk " + d.Name + " holds a destroyed ZFS pool " + d.Pool + " (id " + d.PoolID + "): its data can still be recovered (import it), so keelNAS does not write on it"
 	case d.Pool != "":
 		return "disk " + d.Name + " belongs to ZFS pool " + d.Pool + " (id " + d.PoolID + "), which is not imported: keelNAS never writes on another pool's disks; import the pool to use its data"
+	case d.Content == "burn-in":
+		return "disk " + d.Name + " is being burnt in (zeroed and read back): wait for the end or stop it"
 	case d.Content == "unknown":
 		return "cannot tell whether disk " + d.Name + " is empty: keelNAS only writes on disks it checked"
 	case d.Content != "":

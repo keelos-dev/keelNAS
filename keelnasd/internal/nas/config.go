@@ -29,6 +29,12 @@ func SmbConfig(st *State, paths map[string]string, guests map[string][]string) s
 	// multicast dns register = no: Samba is built with mDNSResponder (the port wants a zeroconf
 	// choice for vfs_fruit, docs/05 section 11) but mdnsd does not run; without it smbd logs a
 	// failed connect to /var/run/mdnsd at every start. macOS discovery is keelnasd's (not done).
+	// interfaces: SMB3 multichannel (docs/04 section 5). Samba reads a NIC's speed and RSS only
+	// on Linux (ethtool); on FreeBSD it reports every NIC as 1 Gbit/s without RSS, and Windows then
+	// opens one connection only. The pattern is matched again each time a client asks for the
+	// server's interfaces (smbd re-probes the kernel), so NICs added or readdressed later count
+	// without a reload; the patterns leave lo0 out. vtnet: virtio; iavf: an Intel VF handed to the
+	// guest. Measured on 10G with two VFs: +5-10% (docs/04 section 5).
 	b.WriteString(`[global]
   server role = standalone server
   server string = keelNAS
@@ -38,6 +44,7 @@ func SmbConfig(st *State, paths map[string]string, guests map[string][]string) s
   disable netbios = yes
   multicast dns register = no
   smb ports = 445
+  interfaces = "vtnet*;capability=RSS" "iavf*;capability=RSS"
   passdb backend = tdbsam:` + SambaDir + `/passdb.tdb
   private dir = ` + SambaDir + `
   load printers = no

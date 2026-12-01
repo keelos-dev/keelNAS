@@ -645,7 +645,7 @@ func TestMoveRefusals(t *testing.T) {
 	if p.OK || len(kinds["dataset"]) != 1 || len(kinds["share"]) != 1 || len(kinds["uid"]) != 1 || len(kinds["gid"]) != 1 || len(kinds["space"]) != 0 {
 		t.Fatalf("problems %v", kinds)
 	}
-	if !strings.Contains(kinds["uid"][0], "uid 2001 is alice on the source and carol here") || !strings.Contains(kinds["gid"][0], "gid 70000 is group staff on the source and media here") {
+	if !strings.Contains(kinds["uid"][0], "uid 2001 is alice on the source and carol here") || !strings.Contains(kinds["gid"][0], "gid 70000 is keelAuth group staff on the source and media here: keelAuth groups are never remapped") {
 		t.Errorf("%v", kinds)
 	}
 	// every problem has its code and arguments next to the text
@@ -656,7 +656,7 @@ func TestMoveRefusals(t *testing.T) {
 			t.Errorf("problem %+v: text and code differ", x)
 		}
 	}
-	if codes["uid.id"] != "2001|alice|carol" || codes["gid.id"] != "70000|staff|media" || codes["share.exists"] != "docs" || codes["dataset.exists"] != "tank/shares/docs" {
+	if codes["uid.id"] != "2001|alice|carol" || codes["gid.kaid"] != "70000|staff|media" || codes["share.exists"] != "docs" || codes["dataset.exists"] != "tank/shares/docs" {
 		t.Errorf("codes %v", codes)
 	}
 	if c, m := do(t, dts, "POST", "/v1/moves", `{"token":"`+line+`"}`); c != 409 || !strings.Contains(m["error"].(string), "share docs exists here") {

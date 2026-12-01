@@ -39,8 +39,10 @@ const usage = `usage: keelnas [-j] COMMAND
   alert list
   move token list | token add [--host H] [--allow IP] | token del ID   (this keelNAS as a source; the line is
                                                           shown once)
-  move pair TOKEN | plan TOKEN [--pool P] [--snapshots all|none] [--items JSON]   (another keelNAS's data
-                                                          here: what it has; the pre-checks, nothing changed)
+  move pair TOKEN | plan TOKEN [--pool P] [--snapshots all|none] [--items JSON] [--remap]   (another
+                                                          keelNAS's data here: what it has; the pre-checks,
+                                                          nothing changed. --remap: owners whose numbers are
+                                                          other ones here are changed at finish)
   move start TOKEN [same flags] | list | status ID | finish ID | cancel ID | continue ID | forget ID
   move pick TOKEN DATASET | browse ID [PATH]              (picked folders: a task on a snapshot of DATASET;
                                                           its tree with sizes)
@@ -81,7 +83,7 @@ type args struct {
 	flags map[string]string
 }
 
-var boolFlags = map[string]bool{"protect": true, "purge": true, "lun": true, "take-over": true}
+var boolFlags = map[string]bool{"protect": true, "purge": true, "lun": true, "take-over": true, "remap": true}
 
 func parseArgs(a []string) (args, error) {
 	r := args{flags: map[string]string{}}

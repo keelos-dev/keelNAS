@@ -120,7 +120,7 @@ func TestMoveMsgOldNotes(t *testing.T) {
 		t.Errorf("%+v", task)
 	}
 	m := mvMsg("uid.name", "alice", 2001, 2002)
-	if b, _ := json.Marshal(m); string(b) != `{"code":"uid.name","args":["alice","2001","2002"],"text":"user alice is uid 2001 on the source and uid 2002 here"}` {
+	if b, _ := json.Marshal(m); string(b) != `{"code":"uid.name","args":["alice","2001","2002"],"text":"user alice is uid 2001 on the source and uid 2002 here (remap: the owners are changed to the numbers here after the move)"}` {
 		t.Errorf("%s", b)
 	}
 }

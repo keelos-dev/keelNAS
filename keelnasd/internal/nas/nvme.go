@@ -1,10 +1,11 @@
 package nas
 
 import (
-	"encoding/json"
 	"strings"
 	"sync"
 	"time"
+
+	"keelnas/pkg/smart"
 )
 
 // Which device smartctl reads for a disk (docs/04 section 15), the way keelOS's host page does it
@@ -46,27 +47,19 @@ func (s *Server) smartDevices(disks []Disk) map[string]smartDev {
 func (s *Server) scanSmart() map[string]smartDev {
 	m := map[string]smartDev{}
 	out, _ := s.Sys.Run("", "smartctl", "--scan", "-j")
-	var sc struct {
-		Devices []struct {
-			Name string `json:"name"`
-			Type string `json:"type"`
-		} `json:"devices"`
-	}
-	if json.Unmarshal([]byte(out), &sc) != nil {
+	devs, err := smart.ParseScan([]byte(out))
+	if err != nil {
 		return m
 	}
-	for _, d := range sc.Devices {
+	for _, d := range devs {
 		// --scan also lists /dev/ndaN as "scsi": asking it only gives INQUIRY failed, its controller
 		// /dev/nvmeN is in the list too
-		if strings.HasPrefix(d.Name, "/dev/ses") || strings.HasPrefix(d.Name, "/dev/pass") || strings.HasPrefix(d.Name, "/dev/nda") || d.Type == "" {
+		if strings.HasPrefix(d.Name, "/dev/nda") {
 			continue
 		}
 		// the exit status is a bit mask; the JSON is what counts
 		j, _ := s.Sys.Run("", "smartctl", "-j", "-i", "-d", d.Type, d.Name)
-		var id struct {
-			Serial string `json:"serial_number"`
-		}
-		if json.Unmarshal([]byte(j), &id) == nil && id.Serial != "" {
+		if id, ok := smart.Parse([]byte(j)); ok && id.Serial != "" {
 			if _, dup := m[id.Serial]; !dup {
 				m[id.Serial] = smartDev{d.Name, d.Type}
 			}

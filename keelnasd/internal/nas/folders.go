@@ -117,13 +117,16 @@ func rewritten(old, down []ace) []ace {
 }
 
 // getACLs reads the ACLs of paths (entry lines each), one getfacl for all of them.
-func (s *Server) getACLs(paths []string) [][]string {
+func (s *Server) getACLs(paths []string) [][]string { return s.readACLs(paths, 200) }
+
+// readACLs: getACLs with chunk paths per getfacl and getfacl's flags (-n: numbers, not names).
+func (s *Server) readACLs(paths []string, chunk int, flags ...string) [][]string {
 	res := make([][]string, 0, len(paths))
 	for len(paths) > 0 {
-		n := min(len(paths), 200)
+		n := min(len(paths), max(chunk, 1))
 		chunk := paths[:n]
 		paths = paths[n:]
-		out, _ := s.Sys.Run("", "getfacl", chunk...)
+		out, _ := s.Sys.Run("", "getfacl", append(slices.Clone(flags), chunk...)...)
 		var blocks [][]string
 		for _, l := range strings.Split(out, "\n") {
 			l = strings.TrimSpace(l)
@@ -138,7 +141,7 @@ func (s *Server) getACLs(paths []string) [][]string {
 		if len(blocks) != len(chunk) { // a file went away meanwhile, or a name with a line break
 			blocks = blocks[:0]
 			for _, p := range chunk {
-				out, _ := s.Sys.Run("", "getfacl", "-q", p)
+				out, _ := s.Sys.Run("", "getfacl", append(append([]string{"-q"}, flags...), p)...)
 				blocks = append(blocks, strings.Fields(out))
 			}
 		}

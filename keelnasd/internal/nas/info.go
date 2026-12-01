@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"keelnas/pkg/smart"
 )
 
 // Disk is one disk from `geom disk list`.
@@ -581,82 +583,25 @@ type SmartInfo struct {
 	UnsafeShutdowns *int64 `json:"unsafe_shutdowns,omitempty"`
 }
 
-// ParseSmart reads `smartctl -j … DEV`. smartctl's exit status is a bit mask and is often
-// not 0 for a readable answer, so only the JSON counts: no smart_status = unknown (a virtual
-// disk, or smartctl could not talk to it); bit 3 of exit_status = the disk says it is failing.
-// With -n standby, a sleeping disk answers with bit 1 and no SMART data: Standby.
+// ParseSmart reads `smartctl -j … DEV` (pkg/smart, the same reading as keelOS's hardware page):
+// no SMART status = unknown (a virtual disk, or smartctl could not talk to it), a disk that says
+// it is failing = failing. With -n standby, a sleeping disk answers with no SMART data: Standby.
 func ParseSmart(out string) SmartInfo {
-	var j struct {
-		Smartctl struct {
-			ExitStatus int `json:"exit_status"`
-			Messages   []struct {
-				String string `json:"string"`
-			} `json:"messages"`
-		} `json:"smartctl"`
-		Firmware string `json:"firmware_version"`
-		Device   struct {
-			Protocol string `json:"protocol"`
-		} `json:"device"`
-		SmartStatus *struct {
-			Passed *bool `json:"passed"`
-		} `json:"smart_status"`
-		Temperature struct {
-			Current int `json:"current"`
-		} `json:"temperature"`
-		PowerOn *struct {
-			Hours int64 `json:"hours"`
-		} `json:"power_on_time"`
-		NVMe *struct {
-			PercentageUsed  int   `json:"percentage_used"`
-			MediaErrors     int64 `json:"media_errors"`
-			AvailableSpare  int   `json:"available_spare"`
-			UnsafeShutdowns int64 `json:"unsafe_shutdowns"`
-		} `json:"nvme_smart_health_information_log"`
-		ATA *struct {
-			Table []struct {
-				ID  int `json:"id"`
-				Raw struct {
-					Value int64 `json:"value"`
-				} `json:"raw"`
-			} `json:"table"`
-		} `json:"ata_smart_attributes"`
-	}
-	if json.Unmarshal([]byte(out), &j) != nil {
+	d, ok := smart.Parse([]byte(out))
+	if !ok {
 		return SmartInfo{Status: "unknown"}
 	}
-	info := SmartInfo{Status: "unknown", Temperature: j.Temperature.Current, Protocol: j.Device.Protocol, Firmware: j.Firmware}
-	switch {
-	case j.SmartStatus == nil || j.SmartStatus.Passed == nil:
-		// "Device is in STANDBY mode, exit(2)" (or SLEEP): -n standby left it asleep. Bit 1 of the
-		// exit status alone is not that: it is also "could not open / no SMART" (bhyve's NVMe).
-		for _, m := range j.Smartctl.Messages {
-			if strings.Contains(m.String, "STANDBY mode") || strings.Contains(m.String, "SLEEP mode") {
-				info.Standby = true
-			}
-		}
-	case !*j.SmartStatus.Passed || j.Smartctl.ExitStatus&8 != 0:
-		info.Status, info.Health = "failing", "failed"
-	default:
-		info.Status, info.Health = "ok", "passed"
+	info := SmartInfo{Status: "unknown", Standby: d.Standby, Protocol: d.Protocol, Firmware: d.Firmware, Health: d.Health,
+		Hours: d.Hours, Wear: d.Wear, Reallocated: d.Reallocated, Pending: d.Pending, MediaErrors: d.MediaErrors,
+		Spare: d.Spare, UnsafeShutdowns: d.UnsafeShutdowns}
+	if d.Temp != nil {
+		info.Temperature = *d.Temp
 	}
-	if j.PowerOn != nil {
-		h := j.PowerOn.Hours
-		info.Hours = &h
-	}
-	if j.NVMe != nil {
-		w, e, sp, us := j.NVMe.PercentageUsed, j.NVMe.MediaErrors, j.NVMe.AvailableSpare, j.NVMe.UnsafeShutdowns
-		info.Wear, info.MediaErrors, info.Spare, info.UnsafeShutdowns = &w, &e, &sp, &us
-	}
-	if j.ATA != nil {
-		for _, a := range j.ATA.Table {
-			v := a.Raw.Value & 0xffffffff // the low 32 bits; vendors put other things above
-			switch a.ID {
-			case 5:
-				info.Reallocated = &v
-			case 197:
-				info.Pending = &v
-			}
-		}
+	switch d.Health {
+	case "failed":
+		info.Status = "failing"
+	case "passed":
+		info.Status = "ok"
 	}
 	return info
 }

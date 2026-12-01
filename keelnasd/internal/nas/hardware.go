@@ -2,6 +2,7 @@ package nas
 
 import (
 	"net/http"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -27,6 +28,8 @@ type HWDisk struct {
 	System bool   `json:"system,omitempty"`
 	// Controller: what the disk hangs on (controllers.go); none for a virtual (virtio) disk
 	Controller *Controller `json:"controller,omitempty"`
+	// BurnIn: a burn-in runs on it (burnin.go)
+	BurnIn *BurnBadge `json:"burn_in,omitempty"`
 	SmartInfo
 }
 
@@ -115,7 +118,26 @@ func splitDiskName(n string) (string, int) {
 }
 
 func (s *Server) getHardware(r *http.Request) (any, error) {
-	return s.hardware()
+	hw, err := s.hardware()
+	if err != nil {
+		return nil, err
+	}
+	// the running burn-ins now (the SMART part is cached)
+	bs := s.burnBadges()
+	hw.Disks = slices.Clone(hw.Disks)
+	for i := range hw.Disks {
+		if b, ok := bs[hw.Disks[i].Name]; ok {
+			hw.Disks[i].BurnIn = &b
+		}
+	}
+	return hw, nil
+}
+
+// hwForget: the next hardware read asks the disks again (a burn-in began or ended).
+func (s *Server) hwForget() {
+	s.hwMu.Lock()
+	s.hw = nil
+	s.hwMu.Unlock()
 }
 
 // HWDiskDetail is GET /v1/hardware/disks/{name}: what the disk says about itself in full.

@@ -19,7 +19,7 @@ func (c *CLI) move(a args, sub string) error {
 		return nil
 	}
 	moveBody := func() (map[string]any, error) {
-		body := map[string]any{"token": a.pos[1], "pool": a.flags["pool"], "snapshots": a.flags["snapshots"]}
+		body := map[string]any{"token": a.pos[1], "pool": a.flags["pool"], "snapshots": a.flags["snapshots"], "remap": a.flags["remap"] != ""}
 		if v := a.flags["items"]; v != "" {
 			var items []map[string]any
 			if err := json.Unmarshal([]byte(v), &items); err != nil {
@@ -166,12 +166,47 @@ func (c *CLI) printMovePair(b []byte) error {
 type moveItem struct {
 	Source   string   `json:"source"`
 	Target   string   `json:"target"`
+	Type     string   `json:"type"`
 	Share    string   `json:"share"`
 	LUN      string   `json:"lun"`
 	Snaps    []string `json:"snaps"`
 	Done     []string `json:"done"`
 	Estimate int64    `json:"estimate"`
 	Bytes    int64    `json:"bytes"`
+	Remap    *struct {
+		State                      string
+		Files, Total, Owners, ACLs int64
+		Redone                     int
+	} `json:"remap"`
+}
+
+// moveRemap: the numbers a remap gives (docs/09 §11.9).
+type moveRemap struct {
+	Users, Groups []struct {
+		Name     string
+		From, To int
+		New      bool
+	}
+}
+
+func (c *CLI) printRemap(r *moveRemap, n int) error {
+	if r == nil {
+		return nil
+	}
+	if len(r.Users)+len(r.Groups) == 0 {
+		fmt.Fprintln(c.Out, "remap: nothing to change, every number is the same here")
+		return nil
+	}
+	fmt.Fprintf(c.Out, "remap at finish (%d file systems walked):\n", n)
+	t := c.table()
+	fmt.Fprintln(t, "NAME\tKIND\tTHERE\tHERE\t")
+	for _, x := range r.Users {
+		fmt.Fprintf(t, "%s\tuser\t%d\t%d\t%s\n", x.Name, x.From, x.To, map[bool]string{true: "new", false: "here"}[x.New])
+	}
+	for _, x := range r.Groups {
+		fmt.Fprintf(t, "%s\tgroup\t%d\t%d\t%s\n", x.Name, x.From, x.To, map[bool]string{true: "new", false: "here"}[x.New])
+	}
+	return t.Flush()
 }
 
 func (c *CLI) itemRows(items []moveItem) error {
@@ -223,12 +258,18 @@ func (c *CLI) printMovePlan(b []byte) error {
 		Problems        []struct {
 			Kind, Item, Text string
 		} `json:"problems"`
-		NotTaken []string `json:"not_taken"`
+		NotTaken      []string   `json:"not_taken"`
+		Remap         *moveRemap `json:"remap"`
+		RemapDatasets int        `json:"remap_datasets"`
+		RemapPossible bool       `json:"remap_possible"`
 	}
 	if err := json.Unmarshal(b, &p); err != nil {
 		return err
 	}
 	if err := c.itemRows(p.Items); err != nil {
+		return err
+	}
+	if err := c.printRemap(p.Remap, p.RemapDatasets); err != nil {
 		return err
 	}
 	fmt.Fprintf(c.Out, "into %s: about %s to send, %s needed, %s free\n", p.Pool, size(p.Estimate), size(p.Need), size(p.Free))
@@ -240,6 +281,9 @@ func (c *CLI) printMovePlan(b []byte) error {
 		fmt.Fprintf(c.Out, "refused (%s): %s\n", x.Kind, x.Text)
 	}
 	if !p.OK {
+		if p.RemapPossible && p.Remap == nil {
+			fmt.Fprintln(c.Out, "with --remap the uid/gid problems go away: the owners are changed to the numbers here at finish")
+		}
 		return errors.New("the move cannot start")
 	}
 	fmt.Fprintln(c.Out, "ok: the move can start")
@@ -279,6 +323,7 @@ type moveTask struct {
 	Bytes           int64      `json:"bytes"`
 	PasswordsNeeded []string   `json:"passwords_needed"`
 	Notes           []moveMsg  `json:"notes"`
+	Remap           *moveRemap `json:"remap"`
 }
 
 func (c *CLI) printMove(b []byte) error {
@@ -304,9 +349,32 @@ func (c *CLI) printMove(b []byte) error {
 	if err := c.itemRows(m.Items); err != nil {
 		return err
 	}
+	if m.Remap != nil {
+		fs := 0
+		for _, it := range m.Items {
+			if it.Type == "filesystem" {
+				fs++
+			}
+		}
+		if err := c.printRemap(m.Remap, fs); err != nil {
+			return err
+		}
+		for _, it := range m.Items {
+			if r := it.Remap; r != nil {
+				fmt.Fprintf(c.Out, "remap %s: %s, %d of about %d entries, %d owners and %d ACLs changed", it.Target, dash(r.State), r.Files, max(r.Total, r.Files), r.Owners, r.ACLs)
+				if r.Redone > 0 {
+					fmt.Fprintf(c.Out, " (walked again %d×)", r.Redone)
+				}
+				fmt.Fprintln(c.Out)
+			}
+		}
+	}
 	c.printNotes(m.PasswordsNeeded, m.Notes)
 	if m.State == "received" {
 		fmt.Fprintf(c.Out, "everything is here (read-only): keelnas move finish %s\n", m.ID)
+		if m.Remap != nil {
+			fmt.Fprintln(c.Out, "finish first remaps the owners (long with many files); the shares go live afterwards")
+		}
 	}
 	return nil
 }
