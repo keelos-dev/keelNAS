@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"keelnas/pkg/disktest"
+	"keelnas/pkg/scsifmt"
 )
 
 // Saving a running burn-in so that it goes on after the service restarts or the system reboots:
@@ -40,6 +41,10 @@ type Saved struct {
 	CurSamples []disktest.BurnSample `json:"cur_samples,omitempty"`
 	Resumes    []disktest.BurnResume `json:"resumes,omitempty"`
 	QueueS     float64               `json:"queue_s,omitempty"` // seconds in the queue so far
+	// Format: the run starts with FORMAT UNIT (pkg/scsifmt; nil: it does not), where it is
+	Format *scsifmt.State `json:"format,omitempty"`
+	// BeforeFormat: the error counters before the format (for information)
+	BeforeFormat *disktest.SmartCounts `json:"smart_before_format,omitempty"`
 }
 
 // Store is the file of the running burn-ins, by Saved.Key. Path is asked every time (the

@@ -36,6 +36,8 @@ type Summary struct {
 	Before  *disktest.SmartCounts `json:"smart_before,omitempty"`
 	After   *disktest.SmartCounts `json:"smart_after,omitempty"`
 	Older   int                   `json:"older"` // the disk's earlier burn-ins kept (its history)
+	// Formatted: the run began with FORMAT UNIT (sent; Saved.Format)
+	Formatted bool `json:"formatted,omitempty"`
 }
 
 // PhaseSummary is one phase of it.
@@ -85,7 +87,7 @@ func gaps(rs []disktest.BurnResume) (gap float64) {
 func SummaryOf(serial, model, diskThen string, started, finished time.Time, verdict disktest.Verdict, r *Result) Summary {
 	s := Summary{Serial: serial, Model: model, DiskThen: diskThen, Size: r.Size, Started: started,
 		DurationS: finished.Sub(started).Seconds(), GapS: gaps(r.Resumes), QueueS: r.QueueS, Resumes: len(r.Resumes), Verdict: &verdict,
-		Before: r.Before, After: r.After, Phases: []PhaseSummary{}}
+		Before: r.Before, After: r.After, Phases: []PhaseSummary{}, Formatted: r.Format != nil && !r.Format.Issued.IsZero()}
 	switch {
 	case r.Interrupted != "":
 		s.State = "interrupted"
@@ -109,7 +111,7 @@ func SummaryOf(serial, model, diskThen string, started, finished time.Time, verd
 func SummaryOfRunning(st State, model string, now time.Time) Summary {
 	s := Summary{Serial: st.Serial, Model: model, Disk: st.Disk, DiskThen: st.Disk, Size: st.Size, State: "running", Phase: st.Phase, Percent: st.Percent,
 		Started: st.Started, DurationS: now.Sub(st.Started).Seconds(), GapS: gaps(st.Resumes), QueueS: st.QueueS, Queued: st.Queued, Resumes: len(st.Resumes),
-		Before: st.Before, Phases: []PhaseSummary{}}
+		Before: st.Before, Phases: []PhaseSummary{}, Formatted: st.Format != nil}
 	for _, ph := range []string{"write", "read"} {
 		ss := st.Samples[ph]
 		if len(ss) == 0 {

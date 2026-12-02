@@ -444,6 +444,7 @@ const words = {
   "nas.hw.h.title": "{0}: health details",
   "nas.hw.burning": "zeroing and reading back {0}%",
   "nas.hw.burnqueue": "zeroing and reading back: queued",
+  "nas.hw.burnformat": "formatting (FORMAT UNIT, then zeroing and reading back) {0}%",
   "nas.tab.move": "Moving",
   "nas.mv.old": "This keelNAS is too old to move data: upgrade it.",
   "nas.mv.src": "Let another keelNAS fetch from here",
@@ -1131,6 +1132,7 @@ const words = {
   "nas.hw.h.title": "{0} 的健康详情",
   "nas.hw.burning": "清零并回读中 {0}%",
   "nas.hw.burnqueue": "清零并回读：排队中",
+  "nas.hw.burnformat": "低级格式化中（FORMAT UNIT，之后清零并回读）{0}%",
   "nas.tab.move": "搬迁",
   "nas.mv.old": "这台 keelNAS 太老，不能搬数据：先升级。",
   "nas.mv.src": "让另一台 keelNAS 来取",
@@ -1818,6 +1820,7 @@ const words = {
   "nas.hw.h.title": "{0} の状態の詳細",
   "nas.hw.burning": "ゼロ書き込み・読み戻し中 {0}%",
   "nas.hw.burnqueue": "ゼロ書き込み・読み戻し：待機中",
+  "nas.hw.burnformat": "フォーマット中（FORMAT UNIT、その後ゼロ書き込み・読み戻し）{0}%",
   "nas.tab.move": "移行",
   "nas.mv.old": "この keelNAS は古いためデータを移せません：アップグレードしてください。",
   "nas.mv.src": "別の keelNAS に取りに来させる",
@@ -2625,7 +2628,12 @@ const join = (s) => Object.fromEntries([...(s.rw || []).map((u) => [u, "rw"]), .
 const accessList = (r) => [
   ...(r.groups || []).filter((g) => !g.problem).map((g) => ({ name: "@" + g.name, label: t("nas.dir.grouplabel", g.name) })),
   ...(r.users || []).map((u) => ({ name: u.name })),
-  ...(r.synced || []).filter((u) => !u.problem).map((u) => ({ name: u.name, label: t("nas.dir.userlabel", u.name) })),
+  // the login name first (a select's typing jumps by it, and lists stay in its order), then keelAuth's
+  // display name (wangjigui 王继贵), when it says more than the login name
+  ...(r.synced || []).filter((u) => !u.problem).map((u) => {
+    const dn = (u.display_name || "").trim();
+    return { name: u.name, label: t("nas.dir.userlabel", dn && dn !== u.name ? u.name + "\u3000" + dn : u.name) };
+  }),
 ];
 const some = (acc) => split(acc).rw.length + split(acc).ro.length + mgrs(acc).length > 0;
 
@@ -3080,7 +3088,7 @@ function Hardware() {
         <span class="muted small"> ${[g.c && g.c.desc, g.c && g.c.pci, t("nas.hw.ndisks", g.disks.length)].filter(Boolean).join(" · ")}</span></td></tr>`}
       ${g.disks.map((d) => html`<tr>
       <td style=${grouped ? "padding-left:22px" : null}><b>${d.name}</b> <span class="muted small">${d.protocol || ""}${d.ssd ? " SSD" : ""}</span>
-        ${d.burn_in && html` <span class="badge warn small">${d.burn_in.queued ? t("nas.hw.burnqueue") : t("nas.hw.burning", Math.floor(d.burn_in.percent))}</span>`}</td>
+        ${d.burn_in && html` <span class="badge warn small">${d.burn_in.queued ? t("nas.hw.burnqueue") : t(d.burn_in.phase === "format" ? "nas.hw.burnformat" : "nas.hw.burning", Math.floor(d.burn_in.percent))}</span>`}</td>
       <td data-l=${t("nas.hw.model")}>${dash(d.model)}${d.firmware ? html` <span class="muted small">${d.firmware}</span>` : ""}</td>
       <td data-l=${t("nas.hw.serial")}>${dash(d.serial)}</td><td data-l=${t("nas.hw.size")}>${gb(d.size)}</td>
       <td data-l=${t("nas.hw.storage")}>${d.system ? html`<span class="muted">${t("nas.hw.system")}</span>` : dash(d.pool)}</td>

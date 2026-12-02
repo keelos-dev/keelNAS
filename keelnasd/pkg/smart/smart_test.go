@@ -68,3 +68,28 @@ func TestFormFactor(t *testing.T) {
 		}
 	}
 }
+
+// smartctl -j -x of a SAS disk: its ports' phys with their link error counters
+func TestParsePhys(t *testing.T) {
+	j := `{"serial_number":"S1","scsi_sas_port_0":{"relative_target_port_id":1,"number_of_phys":1,"phy_0":{"identifier":0,
+	  "attached_device_type":"expander device","sas_address":"0x5000c50000000a01","invalid_dword_count":1245,
+	  "running_disparity_error_count":1180,"loss_of_dword_synchronization_count":19,"phy_reset_problem_count":0}},
+	  "scsi_sas_port_1":{"relative_target_port_id":2,"number_of_phys":1,"phy_0":{"identifier":1,
+	  "attached_device_type":"no device attached","invalid_dword_count":0,"running_disparity_error_count":0,
+	  "loss_of_dword_synchronization_count":0,"phy_reset_problem_count":2}}}`
+	d, ok := Parse([]byte(j))
+	c := d.Counts()
+	if !ok || len(c.Phys) != 2 {
+		t.Fatalf("%+v", c.Phys)
+	}
+	p, q := c.Phys[0], c.Phys[1]
+	if p.Port != 1 || p.Phy != 0 || p.Attached != "expander device" || p.InvalidDword != 1245 || p.Disparity != 1180 || p.LossSync != 19 || p.LinkErrors() != 2444 {
+		t.Errorf("%+v", p)
+	}
+	if q.Port != 2 || q.Phy != 1 || q.ResetProblem != 2 || q.LinkErrors() != 2 {
+		t.Errorf("%+v", q)
+	}
+	if d, _ := Parse([]byte(`{"serial_number":"A1"}`)); d.Phys != nil {
+		t.Errorf("ata: %+v", d.Phys)
+	}
+}

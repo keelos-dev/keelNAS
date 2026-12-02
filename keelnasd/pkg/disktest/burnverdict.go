@@ -40,11 +40,65 @@ const (
 	burnSlowMinSamples = 3
 )
 
-// JudgeBurnIn reads a run and the counters before and after (either may be nil).
+// BurnLinkErrors: link errors (a SAS phy's invalid DWORDs, disparity errors, lost syncs, reset
+// problems, added up) the run may add before the verdict blames the link; fewer are noted only
+const BurnLinkErrors = 10
+
+// LinkGrowth: how much the SAS phys' link error counters grew from before to after, and the
+// counters that grew ("invalid DWORD 0 → 1245", …), per phy.
+func LinkGrowth(before, after *SmartCounts) (grew int64, what []string) {
+	if before == nil || after == nil {
+		return 0, nil
+	}
+	for _, a := range after.Phys {
+		for _, b := range before.Phys {
+			if a.Port != b.Port || a.Phy != b.Phy {
+				continue
+			}
+			for _, c := range []struct {
+				n      string
+				ba, aa int64
+			}{{"invalid DWORD", b.InvalidDword, a.InvalidDword}, {"running disparity", b.Disparity, a.Disparity},
+				{"loss of DWORD sync", b.LossSync, a.LossSync}, {"phy reset problem", b.ResetProblem, a.ResetProblem}} {
+				if c.aa > c.ba {
+					grew += c.aa - c.ba
+					what = append(what, fmt.Sprintf("port %d %s %d → %d", a.Port, c.n, c.ba, c.aa))
+				}
+			}
+		}
+	}
+	return grew, what
+}
+
+// JudgeBurnIn reads a run and the counters before and after (either may be nil). When the SAS
+// link's error counters grew by BurnLinkErrors or more, the link (cable, backplane, slot) is
+// blamed: the failed I/Os, data that did not read back and a drop are listed but not held
+// against the disk.
 func JudgeBurnIn(r BurnResult, before, after *SmartCounts) Verdict {
 	var out []Finding
+	linkGrew, linkWhat := LinkGrowth(before, after)
+	// the link is blamed only when the run also went wrong (I/O failed, data not zero, stalls, a
+	// drop); grown counters on an otherwise clean run are a noisy link: watch the slot
+	trouble := r.Dropped || r.Aborted != ""
+	for _, p := range r.Phases {
+		trouble = trouble || p.Errors > 0 || p.NotZero > 0 || p.LongestS >= BurnStallWarnS
+	}
+	link := linkGrew >= BurnLinkErrors && trouble
 	add := func(level, key, text string, args ...any) {
+		if link && level == Bad && (key == "dropped" || key == "write_errors" || key == "burn_read_errors" || key == "not_zero" || key == "aborted") {
+			level = Info // the link's doing, most likely: said by "link_errors"
+		}
 		out = append(out, Finding{Level: level, Key: key, Args: args, Text: text})
+	}
+	if link {
+		add(Bad, "link_errors", "the link to the disk had errors during the run ("+strings.Join(linkWhat, ", ")+"): check the slot, reseat the disk or try another slot; the disk itself is not judged", strings.Join(linkWhat, ", "))
+	} else if linkGrew >= BurnLinkErrors {
+		add(Warn, "link_noisy", "the link to the disk counted errors during the run ("+strings.Join(linkWhat, ", ")+") but every I/O went through: watch this slot", strings.Join(linkWhat, ", "))
+	} else if linkGrew > 0 {
+		add(Info, "link_errors_few", "a few link errors during the run: "+strings.Join(linkWhat, ", "), strings.Join(linkWhat, ", "))
+	}
+	if r.Aborted != "" {
+		add(Bad, "aborted", "stopped early, nearly every I/O failed: "+r.Aborted, r.Aborted)
 	}
 	if r.Dropped {
 		add(Bad, "dropped", "the disk dropped out during the test: "+r.DropErr, r.DropErr)

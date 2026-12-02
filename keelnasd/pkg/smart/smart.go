@@ -4,8 +4,10 @@
 package smart
 
 import (
+	"cmp"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -48,6 +50,63 @@ type Info struct {
 	ReadUncorrected  *int64 `json:"read_uncorrected,omitempty"`
 	WriteUncorrected *int64 `json:"write_uncorrected,omitempty"`
 	ReadRereads      *int64 `json:"read_rereads,omitempty"`
+	// Phys: a SAS disk's phys and their error counters (smartctl -x or -l sasphy; nil: not read)
+	Phys []Phy `json:"sas_phys,omitempty"`
+}
+
+// Phy is one phy of a SAS disk's port (the Protocol Specific port log page): its errors on the
+// link since the disk powered up. A cable, backplane or slot that is bad makes them grow while
+// the disk works; inserting a disk leaves a one-time count.
+type Phy struct {
+	Port         int    `json:"port"` // relative target port id
+	Phy          int    `json:"phy"`
+	Attached     string `json:"attached,omitempty"` // attached device type ("no device attached")
+	InvalidDword int64  `json:"invalid_dword"`
+	Disparity    int64  `json:"disparity"`  // running disparity errors
+	LossSync     int64  `json:"loss_sync"`  // loss of DWORD synchronization
+	ResetProblem int64  `json:"reset_prob"` // phy reset problems
+}
+
+// LinkErrors: the counters that say the link is bad, added up.
+func (p Phy) LinkErrors() int64 { return p.InvalidDword + p.Disparity + p.LossSync + p.ResetProblem }
+
+// parsePhys reads the scsi_sas_port_N objects of smartctl -j -x (or -l sasphy).
+func parsePhys(j []byte) []Phy {
+	var top map[string]json.RawMessage
+	if json.Unmarshal(j, &top) != nil {
+		return nil
+	}
+	var out []Phy
+	for k, v := range top {
+		if !strings.HasPrefix(k, "scsi_sas_port_") {
+			continue
+		}
+		var port map[string]json.RawMessage
+		if json.Unmarshal(v, &port) != nil {
+			continue
+		}
+		var id int
+		json.Unmarshal(port["relative_target_port_id"], &id)
+		for pk, pv := range port {
+			if !strings.HasPrefix(pk, "phy_") {
+				continue
+			}
+			var x struct {
+				ID       int    `json:"identifier"`
+				Attached string `json:"attached_device_type"`
+				Invalid  int64  `json:"invalid_dword_count"`
+				Disp     int64  `json:"running_disparity_error_count"`
+				Loss     int64  `json:"loss_of_dword_synchronization_count"`
+				Reset    int64  `json:"phy_reset_problem_count"`
+			}
+			if json.Unmarshal(pv, &x) != nil {
+				continue
+			}
+			out = append(out, Phy{Port: id, Phy: x.ID, Attached: x.Attached, InvalidDword: x.Invalid, Disparity: x.Disp, LossSync: x.Loss, ResetProblem: x.Reset})
+		}
+	}
+	slices.SortFunc(out, func(a, b Phy) int { return cmp.Or(a.Port-b.Port, a.Phy-b.Phy) })
+	return out
 }
 
 // Parse reads smartctl -j's answer. ok is false only when it is not JSON. smartctl's exit status
@@ -177,6 +236,7 @@ func Parse(j []byte) (Info, bool) {
 			d.WriteUncorrected = &s.Log.Write.N
 		}
 	}
+	d.Phys = parsePhys(j)
 	return d, true
 }
 
@@ -201,6 +261,7 @@ type Counts struct {
 	ReportedUncorr  *int64 `json:"reported_uncorrect,omitempty"`
 	MediaErrors     *int64 `json:"media_errors,omitempty"` // NVMe
 	CriticalWarning *int   `json:"critical_warning,omitempty"`
+	Phys            []Phy  `json:"sas_phys,omitempty"` // SAS: the link's error counters per phy
 }
 
 // Counts: the error counters out of d.
@@ -208,7 +269,7 @@ func (d Info) Counts() Counts {
 	return Counts{Health: d.Health, GrownDefects: d.GrownDefects, ReadUncorrected: d.ReadUncorrected,
 		WriteUncorrected: d.WriteUncorrected, ReadRereads: d.ReadRereads, Rotation: d.Rotation,
 		Reallocated: d.Reallocated, Pending: d.Pending, OfflineUncorr: d.OfflineUncorr,
-		ReportedUncorr: d.ReportedUncorr, MediaErrors: d.MediaErrors, CriticalWarning: d.CriticalWarning}
+		ReportedUncorr: d.ReportedUncorr, MediaErrors: d.MediaErrors, CriticalWarning: d.CriticalWarning, Phys: d.Phys}
 }
 
 // Device is one device of smartctl --scan: its node and -d type.

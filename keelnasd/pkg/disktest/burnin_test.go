@@ -7,10 +7,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
+
+	"keelnas/pkg/smart"
 )
 
 func burnFile(t *testing.T, size int, fill bool) string {
@@ -363,5 +366,88 @@ func TestBurnRereadsHDD(t *testing.T) {
 		if f.Key == "rereads_grew" {
 			t.Errorf("%+v", v)
 		}
+	}
+}
+
+// every write fails (/dev/full: ENOSPC): the run stops early, and nothing counts as written
+func TestBurnInAbortsOnMassFailures(t *testing.T) {
+	if _, err := os.Stat("/dev/full"); err != nil {
+		t.Skip("no /dev/full")
+	}
+	var got []int64
+	r, err := BurnIn(context.Background(), "/dev/full", 64<<20, BurnOptions{Streams: 2, Block: 64 << 10, Interval: time.Millisecond},
+		BurnHooks{Bytes: func(n int64) { got = append(got, n) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Aborted == "" || len(r.Phases) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	p := r.Phases[0]
+	if p.Bytes != 0 || p.Failed < burnAbortRun*(64<<10) || p.Failed >= 64<<20 || p.Done || p.Errors < int(burnAbortRun) || p.AvgMBs != 0 {
+		t.Errorf("bytes %d failed %d errors %d done %v avg %v", p.Bytes, p.Failed, p.Errors, p.Done, p.AvgMBs)
+	}
+	for _, n := range got {
+		if n != 0 {
+			t.Fatalf("progress %d from failed writes", n)
+		}
+	}
+	for _, s := range p.Samples {
+		if s.Bytes != 0 || s.MBs != 0 {
+			t.Errorf("sample %+v", s)
+		}
+	}
+	v := JudgeBurnIn(r, nil, nil)
+	if v.Level != Bad || !slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "aborted" }) {
+		t.Errorf("%+v", v)
+	}
+}
+
+// link errors that grow during the run: the slot is blamed, not the disk
+func TestJudgeBurnInLink(t *testing.T) {
+	phys := func(inv int64) *SmartCounts {
+		return &SmartCounts{Phys: []smart.Phy{{Port: 1, Phy: 0, InvalidDword: inv, LossSync: 19}, {Port: 2, Phy: 1}}}
+	}
+	r := BurnResult{Phases: []BurnPhase{{Phase: "write", Errors: 95389, Bytes: 0}, {Phase: "read", NotZero: 3}}}
+	v := JudgeBurnIn(r, phys(0), phys(12450000))
+	if v.Level != Bad {
+		t.Fatalf("%+v", v)
+	}
+	for _, f := range v.Findings {
+		switch f.Key {
+		case "link_errors":
+			if f.Level != Bad || !strings.Contains(f.Text, "invalid DWORD 0 → 12450000") {
+				t.Errorf("%+v", f)
+			}
+		case "write_errors", "not_zero":
+			if f.Level != Info {
+				t.Errorf("the disk blamed: %+v", f)
+			}
+		}
+	}
+	if !slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_errors" }) {
+		t.Errorf("no link finding: %+v", v)
+	}
+	// grown, but every I/O went through at an even speed (a link reset, a noisy slot): a warning
+	clean := BurnResult{Phases: []BurnPhase{{Phase: "write", Done: true}, {Phase: "read", Done: true}}}
+	v = JudgeBurnIn(clean, phys(459), phys(476))
+	if v.Level != Warn || !slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_noisy" }) ||
+		slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_errors" }) {
+		t.Errorf("clean run: %+v", v)
+	}
+	// a stall with it: the link is blamed
+	stalled := BurnResult{Phases: []BurnPhase{{Phase: "write", Done: true, LongestS: 60}}}
+	if v := JudgeBurnIn(stalled, phys(0), phys(500)); v.Level != Bad || !slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_errors" }) {
+		t.Errorf("stalled: %+v", v)
+	}
+	// a few: noted only; the disk's own errors stay bad
+	v = JudgeBurnIn(r, phys(0), phys(3))
+	if v.Level != Bad || slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_errors" }) ||
+		!slices.ContainsFunc(v.Findings, func(f Finding) bool { return f.Key == "link_errors_few" && f.Level == Info }) {
+		t.Errorf("%+v", v)
+	}
+	// none grew (the count from inserting the disk is there before and after)
+	if g, _ := LinkGrowth(phys(540000), phys(540000)); g != 0 {
+		t.Errorf("%d", g)
 	}
 }

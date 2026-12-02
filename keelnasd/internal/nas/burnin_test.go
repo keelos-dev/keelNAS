@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,6 +25,9 @@ const burnTestSize = 4 << 20
 
 // burnWorld: vtbd0 holds the system (pool zroot), vtbd1 is in pool tank, vtbd2 (S2) is free;
 // each disk is a file of burnTestSize bytes in a temp dir (burnDev).
+// burnWrongSerial: the disk's node answers with another serial number (a disk swapped in its place)
+var burnWrongSerial atomic.Bool
+
 func burnWorld(t *testing.T) (*Server, *httptest.Server, func(string) string) {
 	t.Helper()
 	s, w, _, ts := newTestServer(t)
@@ -45,6 +49,12 @@ func burnWorld(t *testing.T) (*Server, *httptest.Server, func(string) string) {
 			return geom, nil, true
 		case "zpool list -H -o name,bootfs":
 			return "zroot\tzroot/ROOT/default\ntank\t-\n", nil, true
+		}
+		if n, ok := strings.CutPrefix(line, "diskinfo -s /dev/vtbd"); ok { // the serial checked before writing
+			if burnWrongSerial.Load() {
+				return "OTHER\n", nil, true
+			}
+			return "S" + n + "\n", nil, true
 		}
 		return "", nil, false
 	}

@@ -130,6 +130,14 @@ func (s *Server) getHardware(r *http.Request) (any, error) {
 			hw.Disks[i].BurnIn = &b
 		}
 	}
+	// a disk that formats (the burn-in's FORMAT UNIT) has no daN: shown by its run, not missing
+	for _, st := range s.burnFormatting() {
+		if slices.ContainsFunc(hw.Disks, func(d HWDisk) bool { return d.Serial == st.Serial }) {
+			continue
+		}
+		b := bs[st.Disk]
+		hw.Disks = append(hw.Disks, HWDisk{Name: st.Disk, Model: st.Model, Serial: st.Serial, Size: st.Size, BurnIn: &b})
+	}
 	return hw, nil
 }
 

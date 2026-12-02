@@ -7,6 +7,7 @@ package burnjob
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"maps"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"keelnas/pkg/disktest"
+	"keelnas/pkg/scsifmt"
 )
 
 // SamplesKeep: samples per phase a result and a status keep (ThinSamples).
@@ -28,6 +30,28 @@ type Result struct {
 	disktest.BurnResult
 	Before *disktest.SmartCounts `json:"smart_before,omitempty"`
 	After  *disktest.SmartCounts `json:"smart_after,omitempty"`
+	// Format: the run began with FORMAT UNIT (how it went); FormatErr: why it did not go through
+	Format    *scsifmt.State `json:"format,omitempty"`
+	FormatErr string         `json:"format_error,omitempty"`
+	// BeforeFormat: the counters before the format, for information (Before is read after the
+	// disk came back and its link settled: the link reset counts on the phy)
+	BeforeFormat *disktest.SmartCounts `json:"smart_before_format,omitempty"`
+}
+
+// Wrote: the run changed the disk (a phase began, or FORMAT UNIT was sent): its result is kept
+// even when it was stopped, the disk's data is gone.
+func (r Result) Wrote() bool {
+	return len(r.Phases) > 0 || (r.Format != nil && !r.Format.Issued.IsZero())
+}
+
+// Judge is the run's verdict: disktest.JudgeBurnIn, and a FORMAT UNIT that failed.
+func Judge(r Result) disktest.Verdict {
+	v := disktest.JudgeBurnIn(r.BurnResult, r.Before, r.After)
+	if r.FormatErr != "" {
+		v.Findings = append(v.Findings, disktest.Finding{Level: disktest.Bad, Key: "format_failed", Args: []any{r.FormatErr}, Text: "FORMAT UNIT did not go through: " + r.FormatErr})
+		v.Level = disktest.Bad
+	}
+	return v
 }
 
 // State is a running burn-in as shown (GET …/burnin while it runs).
@@ -35,10 +59,15 @@ type State struct {
 	Running bool      `json:"running"`
 	Disk    string    `json:"disk,omitempty"`
 	Serial  string    `json:"serial,omitempty"`
+	Model   string    `json:"model,omitempty"`
 	Started time.Time `json:"started,omitzero"`
 	Streams int       `json:"streams,omitempty"`
 	Size    int64     `json:"size,omitempty"`
-	Phase   string    `json:"phase,omitempty"` // write, read
+	Phase   string    `json:"phase,omitempty"` // format, write, read
+	// Format: the run's FORMAT UNIT (nil: none); Stopping: stopped while the disk formats: the
+	// format cannot be stopped, the run ends when the disk is back
+	Format   *scsifmt.State `json:"format,omitempty"`
+	Stopping bool           `json:"stopping,omitempty"`
 	// Percent: of the whole run (write and read), PhasePercent of the phase; ETAS: seconds left
 	// (rough: the phase's speed so far, the read guessed at least as fast as readGuess)
 	Percent      float64                          `json:"percent"`
@@ -65,6 +94,9 @@ type Live struct {
 	done int64 // in the phase (a resumed one: from bytes before)
 	from int64
 	t0   time.Time
+	// the format's progress when it was first seen by this process and when (its ETA)
+	fmtT0 time.Time
+	fmtP0 float64
 }
 
 // NewSaved: a new run's saved state.
@@ -74,8 +106,15 @@ func NewSaved(key, disk, serial, model string, size int64, streams, block int, a
 
 // NewLive: what disk's run (sv; a resumed one has its samples so far) shows from the start.
 func NewLive(disk string, sv *Saved, now time.Time) *Live {
-	l := &Live{st: State{Running: true, Disk: disk, Serial: sv.Serial, Started: now, Streams: sv.Streams, Size: sv.Size,
+	l := &Live{st: State{Running: true, Disk: disk, Serial: sv.Serial, Model: sv.Model, Started: now, Streams: sv.Streams, Size: sv.Size,
 		Samples: map[string][]disktest.BurnSample{}}}
+	if sv.Format != nil {
+		f := *sv.Format
+		l.st.Format = &f
+		if !f.Done {
+			l.st.Phase = "format"
+		}
+	}
 	if !sv.Saved.IsZero() {
 		l.st.Started, l.st.Before = sv.Started, sv.Before
 		l.st.Maps = map[string]*disktest.BurnMap{}
@@ -110,14 +149,31 @@ func (l *Live) Status(now time.Time) State {
 		st.Samples[k] = disktest.ThinSamples(slices.Clone(v), SamplesKeep)
 	}
 	st.Maps = maps.Clone(l.st.Maps) // the hooks change l's
-	done, from, t0 := l.done, l.from, l.t0
+	if l.st.Format != nil {
+		f := *l.st.Format
+		st.Format = &f
+	}
+	done, from, t0, fmtT0, fmtP0 := l.done, l.from, l.t0, l.fmtT0, l.fmtP0
 	l.mu.Unlock()
-	if st.Size > 0 {
-		st.PhasePercent = 100 * float64(done) / float64(st.Size)
-		st.Percent = st.PhasePercent / 2
-		if st.Phase == "read" {
-			st.Percent += 50
+	// the phases of the run, each an equal part of Percent: format (when asked), write, read
+	n, i := 2.0, 0.0
+	if st.Format != nil {
+		n, i = 3, 1
+	}
+	if st.Phase == "read" {
+		i++
+	}
+	switch {
+	case st.Phase == "format" && st.Format != nil:
+		st.PhasePercent = st.Format.Percent
+		st.Percent = st.PhasePercent / n
+		if secs := now.Sub(fmtT0).Seconds(); st.Format.Percent > fmtP0 && secs > 0 {
+			left := (100 - st.Format.Percent) / ((st.Format.Percent - fmtP0) / secs)
+			st.ETAS = int64(left + float64(st.Size)/writeGuess + float64(st.Size)/readGuess)
 		}
+	case st.Size > 0:
+		st.PhasePercent = 100 * float64(done) / float64(st.Size)
+		st.Percent = (100*i + st.PhasePercent) / n
 		if secs := time.Since(t0).Seconds(); done > from && secs > 0 {
 			rate := float64(done-from) / secs // a resumed phase: since it went on
 			left := float64(st.Size-done) / rate
@@ -129,6 +185,9 @@ func (l *Live) Status(now time.Time) State {
 	}
 	return st
 }
+
+// writeGuess: bytes/s, a write's speed before it started (rough, for the ETA while formatting)
+const writeGuess = 150e6
 
 // Env is what Run needs of its caller.
 type Env struct {
@@ -145,6 +204,15 @@ type Env struct {
 	// Stage, Bytes: the job's stage ("queued", write, read) and bytes done in it; may be nil
 	Stage func(stage string, total int64)
 	Bytes func(n int64)
+	// Format: runs a saved run's FORMAT UNIT (Saved.Format; nil: such a run fails); FormatEvery:
+	// how often its progress is asked (default 10 s)
+	Format      Formatter
+	FormatEvery time.Duration
+	// Renamed: the disk has another name now (it came back after the format as a new daN)
+	Renamed func(name string)
+	// Serial: the serial number the disk called name says it has now, checked against the run's
+	// before anything is written ("" cannot tell: not checked); nil: not checked
+	Serial func(name string) string
 }
 
 // Run runs disk name's burn-in sv (a new one, or a saved one to go on with) until it ends or
@@ -195,24 +263,71 @@ func Run(ctx context.Context, e Env, name string, sv *Saved, l *Live) (Result, e
 		l.st.Resumes = slices.Clone(sv.Resumes)
 		l.mu.Unlock()
 	}
+	var mu sync.Mutex // guards sv
+	save := func() {
+		mu.Lock()
+		cp := *sv
+		cp.Done, cp.CurSamples = slices.Clone(sv.Done), slices.Clone(sv.CurSamples)
+		if sv.Format != nil {
+			f := *sv.Format
+			cp.Format = &f
+		}
+		mu.Unlock()
+		e.Save(cp, e.Now())
+	}
+	formatting := sv.Format != nil && !sv.Format.Done
 	if resumed {
 		b.Before = sv.Before
 		where()
-		goesOn("", sv.Saved)
-	} else {
+		if !formatting {
+			goesOn("", sv.Saved)
+		}
+	}
+	if formatting {
+		if resumed {
+			sv.Resumes = append(sv.Resumes, disktest.BurnResume{At: e.Now(), Phase: "format", Pos: sv.Format.Percent / 100, GapS: e.Now().Sub(sv.Saved).Seconds()})
+			l.mu.Lock()
+			l.st.Resumes = slices.Clone(sv.Resumes)
+			l.mu.Unlock()
+		}
+		if sv.Format.Issued.IsZero() && sv.BeforeFormat == nil {
+			sv.BeforeFormat = e.Smart(name)
+		}
+		b.BeforeFormat = sv.BeforeFormat
+		save() // in the file before FORMAT UNIT is sent: a restart waits for the disk again
+		nm, ferr := formatPhase(ctx, e, sv, l, &mu, save)
+		f := *sv.Format
+		b.Format = &f
+		if ferr != nil || ctx.Err() != nil {
+			if ferr != nil {
+				b.FormatErr = ferr.Error()
+				log.Printf("burn-in: %s (%s): FORMAT UNIT: %v", name, sv.Serial, ferr)
+			}
+			b.BurnResult = disktest.BurnResult{Size: sv.Size, Streams: sv.Streams, Block: sv.Block, Phases: []disktest.BurnPhase{}, Resumes: sv.Resumes,
+				Stopped: ctx.Err() != nil}
+			if ferr == nil {
+				ferr = ctx.Err()
+			}
+			return b, ferr
+		}
+		name = nm
+	} else if sv.Format != nil {
+		f := *sv.Format
+		b.Format = &f
+		b.BeforeFormat = sv.BeforeFormat
+	}
+	// the counters before; after a format they are read right before writing (below), when the
+	// link reset is LinkSettle behind
+	needBefore := sv.Before == nil && len(sv.Done) == 0 && sv.Cur == nil && sv.Format != nil
+	if sv.Before == nil && len(sv.Done) == 0 && sv.Cur == nil && sv.Format == nil {
 		b.Before = e.Smart(name)
 		sv.Before = b.Before
 		l.mu.Lock()
 		l.st.Before = b.Before
 		l.mu.Unlock()
 	}
-	var mu sync.Mutex // guards sv
-	save := func() {
-		mu.Lock()
-		cp := *sv
-		cp.Done, cp.CurSamples = slices.Clone(sv.Done), slices.Clone(sv.CurSamples)
-		mu.Unlock()
-		e.Save(cp, e.Now())
+	if !resumed || formatting {
+		save() // a run waiting in the queue is in the file too: a reboot does not drop it
 	}
 	var res disktest.BurnResult
 	var err error
@@ -243,6 +358,29 @@ func Run(ctx context.Context, e Env, name string, sv *Saved, l *Live) (Result, e
 		}
 		if !pausedAt.IsZero() {
 			goesOn("queue", pausedAt)
+			save()
+		}
+		// the disk's serial number right before anything is written: names move when disks come
+		// and go, the run follows the disk, not its name
+		if e.Serial != nil && sv.Serial != "" {
+			if got := serialOf(ctx, e, name); got != sv.Serial {
+				err = fmt.Errorf("%s says its serial number is %q, not %s: not written", name, got, sv.Serial)
+				res = disktest.BurnResult{}
+				break
+			}
+		}
+		if needBefore {
+			if since := e.Now().Sub(sv.Format.Ready); since < LinkSettle {
+				sleepCtx(ctx, LinkSettle-since)
+			}
+			needBefore = false
+			mu.Lock()
+			b.Before = e.Smart(name)
+			sv.Before = b.Before
+			mu.Unlock()
+			l.mu.Lock()
+			l.st.Before = b.Before
+			l.mu.Unlock()
 			save()
 		}
 		rctx, pause := context.WithCancel(ctx)
@@ -392,5 +530,10 @@ func Interrupted(sv Saved, why string, interval time.Duration) Result {
 	for i := range r.Phases {
 		r.Phases[i].Samples = disktest.ThinSamples(r.Phases[i].Samples, SamplesKeep)
 	}
-	return Result{BurnResult: r, Before: sv.Before}
+	res := Result{BurnResult: r, Before: sv.Before, BeforeFormat: sv.BeforeFormat}
+	if sv.Format != nil {
+		f := *sv.Format
+		res.Format = &f
+	}
+	return res
 }

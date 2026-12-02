@@ -86,6 +86,17 @@ const (
 	burnMaxBad        = 16 // offsets of blocks that did not read back as zeros
 )
 
+// A phase gives up (BurnResult.Aborted) when its I/Os fail en masse: burnAbortRun failures in a
+// row with no I/O that went through between them (all streams together), or once
+// burnAbortMin have failed, more than burnAbortFrac of all its I/Os. A broken link or a dead disk
+// fails every write; going on for hours only hides it (a run once showed 30 MB/s and went on for
+// 3.5 h with every write failing). Variables for the tests.
+var (
+	burnAbortRun  = int64(256)
+	burnAbortMin  = int64(1024)
+	burnAbortFrac = 0.5
+)
+
 // BurnMap is a phase's surface map (a grid like Hard Disk Sentinel's or
 // Victoria's): the disk cut into Cells equal parts in order, each with the slowest I/O in it and
 // whether one failed or read back other than zeros. Ms[i]: the slowest I/O's milliseconds + 1,
@@ -153,8 +164,10 @@ type BurnError struct {
 
 // BurnPhase is what one phase ("write", "read") saw.
 type BurnPhase struct {
-	Phase  string  `json:"phase"`
-	Bytes  int64   `json:"bytes"` // done (failed blocks included: they were tried)
+	Phase string `json:"phase"`
+	Bytes int64  `json:"bytes"` // done (failed blocks not: a failed write wrote nothing)
+	// Failed: bytes of the blocks whose I/O failed (skipped, like dd conv=noerror)
+	Failed int64   `json:"failed_bytes,omitempty"`
 	Total  int64   `json:"total"`
 	Secs   float64 `json:"secs"`
 	AvgMBs float64 `json:"avg_mbs"`
@@ -184,6 +197,9 @@ type BurnResult struct {
 	Dropped bool        `json:"dropped,omitempty"` // the disk went away
 	DropErr string      `json:"drop_error,omitempty"`
 	Stopped bool        `json:"stopped,omitempty"` // cancelled (the stop button)
+	// Aborted: the run gave up by itself: nearly every I/O failed (burnAbort), the disk or its
+	// link is not fit to be tested further
+	Aborted string `json:"aborted,omitempty"`
 	// Resumes: keel serve restarted and the run went on (each time)
 	Resumes []BurnResume `json:"resumes,omitempty"`
 	// QueueS: seconds the run waited in keel's queue (the host was full), before it started and
@@ -258,10 +274,14 @@ func BurnIn(ctx context.Context, path string, size int64, o BurnOptions, h BurnH
 		if (o.Only != "" && o.Only != ph) || (o.From != nil && o.From.Phase == "read" && ph == "write") {
 			continue
 		}
-		p, dropped := burnPhase(ctx, f, path, size, o, ph, h)
+		p, dropped, aborted := burnPhase(ctx, f, path, size, o, ph, h)
 		r.Phases = append(r.Phases, p)
 		if dropped != nil {
 			r.Dropped, r.DropErr = true, dropped.Error()
+			return r, nil
+		}
+		if aborted != "" {
+			r.Aborted = aborted
 			return r, nil
 		}
 		if ctx.Err() != nil {
@@ -292,7 +312,7 @@ func burnRegions(size int64, streams, block int) []int64 {
 	return s
 }
 
-func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnOptions, phase string, h BurnHooks) (BurnPhase, error) {
+func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnOptions, phase string, h BurnHooks) (BurnPhase, error, string) {
 	p := BurnPhase{Phase: phase, Total: size, Samples: []BurnSample{}}
 	if h.Phase != nil {
 		h.Phase(phase, size)
@@ -313,10 +333,14 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 	}
 	var (
 		done, ios, latNs, maxNs atomic.Int64
-		pos                     = make([]atomic.Int64, o.Streams) // bytes done in each region
-		mu                      sync.Mutex
-		dropped                 error
-		closed                  bool // the phase returned: a worker still hanging in a detached disk's I/O must not touch p
+		// failed: bytes of failed I/Os; fails, oks: I/Os failed and gone through in the phase;
+		// failRun: failures since the last one that went through
+		failed, fails, oks, failRun atomic.Int64
+		pos                         = make([]atomic.Int64, o.Streams) // bytes done in each region
+		mu                          sync.Mutex
+		dropped                     error
+		aborted                     string
+		closed                      bool // the phase returned: a worker still hanging in a detached disk's I/O must not touch p
 	)
 	cells := int(min(int64(BurnMapCells), max(1, (size+int64(o.Block)-1)/int64(o.Block))))
 	cellMs := make([]atomic.Uint32, cells)
@@ -350,6 +374,11 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 		bad[cellOf(off)] = true
 		if len(p.ErrAt) < burnMaxErrs {
 			p.ErrAt = append(p.ErrAt, BurnError{Off: off, Err: err.Error()})
+		}
+		n, run := fails.Add(1), failRun.Add(1)
+		if aborted == "" && (run >= burnAbortRun || (n >= burnAbortMin && float64(n) > burnAbortFrac*float64(n+oks.Load()))) {
+			aborted = fmt.Sprintf("%s: %d of %d I/Os failed (%d in a row): stopped early", phase, n, n+oks.Load(), run)
+			stop()
 		}
 	}
 	zero := make([]byte, o.Block)
@@ -389,7 +418,11 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 				}
 				if err != nil {
 					fail(off, err)
-				} else if !write && !bytes.Equal(buf[:n], zero[:n]) {
+				} else {
+					oks.Add(1)
+					failRun.Store(0)
+				}
+				if err == nil && !write && !bytes.Equal(buf[:n], zero[:n]) {
 					at := off
 					for j, c := range buf[:n] {
 						if c != 0 {
@@ -417,7 +450,11 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 				for m := maxNs.Load(); lat > m && !maxNs.CompareAndSwap(m, lat); m = maxNs.Load() {
 				}
 				off += int64(n)
-				done.Add(int64(n))
+				if err != nil { // a failed block is skipped: tried, not written or read
+					failed.Add(int64(n))
+				} else {
+					done.Add(int64(n))
+				}
 				pos[i].Store(off - regions[i])
 			}
 		}(i)
@@ -431,7 +468,7 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 		dt := now.Sub(last).Seconds()
 		d := done.Load()
 		n, l, mx := ios.Swap(0), latNs.Swap(0), maxNs.Swap(0)
-		s := BurnSample{T: t00 + now.Sub(t0).Seconds(), Dt: dt, Resumed: resumed, Pos: float64(d) / float64(size), Bytes: d - lastDone, IOs: n, MaxMs: float64(mx) / 1e6}
+		s := BurnSample{T: t00 + now.Sub(t0).Seconds(), Dt: dt, Resumed: resumed, Pos: float64(d+failed.Load()) / float64(size), Bytes: d - lastDone, IOs: n, MaxMs: float64(mx) / 1e6}
 		if dt > 0 {
 			s.MBs = float64(s.Bytes) / dt / 1e6
 		}
@@ -512,20 +549,20 @@ func burnPhase(ctx context.Context, f *os.File, path string, size int64, o BurnO
 	if h.Bytes != nil {
 		h.Bytes(done.Load())
 	}
-	p.Bytes = done.Load()
+	p.Bytes, p.Failed = done.Load(), failed.Load()
 	p.Secs = now.Sub(t0).Seconds() // this run's part only (MergePhase adds the earlier one)
 	if p.Secs > 0 {
 		p.AvgMBs = float64(p.Bytes-from) / p.Secs / 1e6
 	}
 	mu.Lock()
-	err := dropped
+	err, ab := dropped, aborted
 	closed = true
 	defer mu.Unlock() // p is copied out under it: a hanging worker may still finish an I/O later
-	p.Done = err == nil && ctx.Err() == nil && p.Bytes == size
+	p.Done = err == nil && ab == "" && ctx.Err() == nil && p.Bytes+p.Failed == size
 	p.Map = mapOf()
 	p.MinMBs, p.MedMBs, p.MaxMBs = burnSpread(p.Samples, o.Interval)
 	p.Stalls, p.LongestS = burnStalls(p.Samples)
-	return p, err
+	return p, err, ab
 }
 
 // burnSpread: min, median and max MB/s over the intervals at least half an Interval long that

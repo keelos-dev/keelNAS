@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,6 +41,8 @@ var (
 	burnResumeEvery = 10 * time.Second
 	burnDev         = func(name string) string { return "/dev/" + name }
 	burnHeadZero    = burnjob.HeadZero
+	// burnFormat: FORMAT UNIT on the host's disks (camcontrol; pkg/scsifmt)
+	burnFormat = burnjob.FormatHost()
 	// burnRun: disktest.BurnIn in a process of its own (keelnasd _burnin, one map lock per disk)
 	burnRun = func(ctx context.Context, path string, size int64, o disktest.BurnOptions, h disktest.BurnHooks) (disktest.BurnResult, error) {
 		exe, err := os.Executable()
@@ -54,6 +57,8 @@ var (
 type BurnRequest struct {
 	Confirm string `json:"confirm"`           // the disk's serial number exactly (its name without one)
 	Streams int    `json:"streams,omitempty"` // parallel streams, default 8
+	// Format: FORMAT UNIT first (a SAS disk only: GET …/burnin says format_ok)
+	Format bool `json:"format,omitempty"`
 }
 
 // BurnCheck is one result: GET /v1/hardware/disks/{name}/checks lists them, newest first (the
@@ -72,12 +77,14 @@ type BurnCheck struct {
 type BurnBadge struct {
 	Queued  bool    `json:"queued,omitempty"`
 	Percent float64 `json:"percent"`
+	Phase   string  `json:"phase,omitempty"` // format, write, read
 }
 
 type burnRT struct {
 	mu    sync.Mutex
 	live  map[string]*burnjob.Live      // disk name -> its run
 	stop  map[string]context.CancelFunc // disk name -> stops it
+	was   map[string]string             // a name before a format -> the one the disk came back with
 	store *burnjob.Store                // the running ones, saved
 	hist  map[string][]BurnCheck        // key -> results, newest first; nil: not read yet
 }
@@ -164,12 +171,12 @@ func (s *Server) burnBadges() map[string]BurnBadge {
 	m := map[string]BurnBadge{}
 	for n, l := range lives {
 		st := l.Status(s.now())
-		m[n] = BurnBadge{Queued: st.Queued, Percent: st.Percent}
+		m[n] = BurnBadge{Queued: st.Queued, Percent: st.Percent, Phase: st.Phase}
 	}
 	return m
 }
 
-// burnSmart: the disk's error counters (smartctl -j -a), nil when smartctl does not see it.
+// burnSmart: the disk's error counters (smartctl -j -x), nil when smartctl does not see it.
 func (s *Server) burnSmart(name string) *disktest.SmartCounts {
 	disks, err := s.disks()
 	if err != nil {
@@ -179,7 +186,7 @@ func (s *Server) burnSmart(name string) *disktest.SmartCounts {
 	if !ok {
 		return nil
 	}
-	out, _ := s.Sys.Run("", "smartctl", append([]string{"-j", "-a"}, args...)...)
+	out, _ := s.Sys.Run("", "smartctl", append([]string{"-j", "-x"}, args...)...) // -x: a SAS disk's phy error counters too
 	d, ok := smart.Parse([]byte(out))
 	if !ok || d.Serial == "" {
 		return nil
@@ -255,6 +262,16 @@ func (s *Server) postBurnIn(r *http.Request) (any, error) {
 		return nil, bad("streams: at most 64")
 	}
 	sv := burnjob.NewSaved(burnKey(d.Name, d.Serial), d.Name, d.Serial, d.Model, d.Size, streams, burnBlock, false, s.now())
+	if q.Format {
+		if d.Serial == "" {
+			return nil, bad("%s has no serial number: FORMAT UNIT follows a disk by it", d.Name)
+		}
+		st, err := burnFormat.Prepare(r.Context(), d.Name, d.Serial)
+		if err != nil {
+			return nil, bad("%v", err)
+		}
+		sv.Format = &st
+	}
 	if err := s.startBurn(d, sv); err != nil {
 		return nil, err
 	}
@@ -280,23 +297,47 @@ func (s *Server) startBurn(d Disk, sv *burnjob.Saved) error {
 	b.mu.Unlock()
 	go func() {
 		defer cancel()
+		name := d.Name // the disk's name now: it comes back with another one after a format
 		c := BurnCheck{Disk: d.Name, Model: d.Model, Serial: d.Serial, Started: sv.Started}
 		res, err := burnjob.Run(ctx, burnjob.Env{Now: s.now, Smart: s.burnSmart, Burn: burnRun, Dev: burnDev, Save: store.Save,
-			Interval: burnInterval, StateEvery: burnStateEvery}, d.Name, sv, l)
+			Interval: burnInterval, StateEvery: burnStateEvery, Format: burnFormat, Serial: s.burnSerial,
+			Renamed: func(n string) {
+				b.mu.Lock()
+				if b.live[name] == l {
+					delete(b.live, name)
+					b.live[n], b.stop[n] = l, b.stop[name]
+					delete(b.stop, name)
+				}
+				if b.was == nil {
+					b.was = map[string]string{}
+				}
+				b.was[name] = n
+				name = n
+				b.mu.Unlock()
+				s.hwForget()
+			}}, d.Name, sv, l)
 		if err != nil && ctx.Err() == nil {
 			s.Log.Printf("burn-in: %s: %v", d.Name, err)
 		}
+		b.mu.Lock()
+		c.Disk = name
+		b.mu.Unlock()
 		c.BurnIn, c.Finished = &res, s.now()
-		c.Verdict = disktest.JudgeBurnIn(res.BurnResult, res.Before, res.After)
+		c.Verdict = burnjob.Judge(res)
 		store.Drop(sv.Key)
 		// kept when it wrote anything: stopped or not, the disk's data is gone and what it showed counts
-		if len(res.Phases) > 0 {
+		if res.Wrote() {
 			s.burnAdd(c)
 		}
 		b.mu.Lock()
-		if b.live[d.Name] == l {
-			delete(b.live, d.Name)
-			delete(b.stop, d.Name)
+		if b.live[name] == l {
+			delete(b.live, name)
+			delete(b.stop, name)
+		}
+		for k, v := range b.was {
+			if v == name {
+				delete(b.was, k)
+			}
 		}
 		b.mu.Unlock()
 		s.hwForget()
@@ -306,21 +347,39 @@ func (s *Server) startBurn(d Disk, sv *burnjob.Saved) error {
 	return nil
 }
 
+// burnSerial: the serial number disk name says it has now ("" cannot tell)
+func (s *Server) burnSerial(name string) string {
+	out, err := s.Sys.Run("", "diskinfo", "-s", "/dev/"+name)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
 // burnIdle is GET …/burnin when none runs: what the start dialog shows.
 type burnIdle struct {
-	Running  bool       `json:"running"`
-	Disk     string     `json:"disk"`
-	Serial   string     `json:"serial,omitempty"`
-	Size     int64      `json:"size"`
+	Running bool   `json:"running"`
+	Disk    string `json:"disk"`
+	Serial  string `json:"serial,omitempty"`
+	Size    int64  `json:"size"`
+	// FormatOK: FORMAT UNIT can come first (a SAS disk); Resuming: a run of this disk was
+	// saved before the service restarted and goes on in a moment
+	FormatOK bool       `json:"format_ok,omitempty"`
+	Resuming bool       `json:"resuming,omitempty"`
 	Refused  string     `json:"refused,omitempty"`
 	Contents string     `json:"contents,omitempty"`
 	Parts    []struct{} `json:"parts"`
 }
 
 // burnStatus: the running burn-in of disk name, or nil.
+// The name a disk had before its format finds its run too (getBurnIn checks that no other disk
+// has that name now).
 func (s *Server) burnStatus(name string) *burnjob.State {
 	s.burn.mu.Lock()
 	l := s.burn.live[name]
+	if l == nil && s.burn.was[name] != "" {
+		l = s.burn.live[s.burn.was[name]]
+	}
 	s.burn.mu.Unlock()
 	if l == nil {
 		return nil
@@ -329,18 +388,56 @@ func (s *Server) burnStatus(name string) *burnjob.State {
 	return &st
 }
 
+// burnPending: a saved run of the disk (by serial number, else name) waits to go on after a
+// restart (BurnResume has not started it yet)
+func (s *Server) burnPending(serial, name string) bool {
+	for _, sv := range s.burnStore().All() {
+		if (serial != "" && sv.Serial == serial) || (serial == "" && sv.Disk == name) {
+			return true
+		}
+	}
+	return false
+}
+
+// burnFormatting: the runs whose disk is formatting now (it has no daN): the hardware page shows
+// them in place of the disk
+func (s *Server) burnFormatting() []burnjob.State {
+	s.burn.mu.Lock()
+	lives := maps.Clone(s.burn.live)
+	s.burn.mu.Unlock()
+	var out []burnjob.State
+	for _, l := range lives {
+		if st := l.Status(s.now()); st.Phase == "format" {
+			out = append(out, st)
+		}
+	}
+	return out
+}
+
 func (s *Server) getBurnIn(r *http.Request) (any, error) {
 	name := r.PathValue("name")
-	if st := s.burnStatus(name); st != nil {
+	st := s.burnStatus(name)
+	if st != nil && st.Disk == name {
 		return st, nil
 	}
 	d, disks, err := s.burnFind(name)
+	// found by the name it had before its format: unless another disk has that name now
+	if st != nil && (err != nil || d.Serial == "" || st.Serial == "" || d.Serial == st.Serial) {
+		return st, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 	out := burnIdle{Disk: d.Name, Serial: d.Serial, Size: d.Size, Contents: d.Content, Parts: []struct{}{}}
+	if s.burnPending(d.Serial, d.Name) {
+		out.Resuming = true // not "in use": the old run's own doing until it goes on
+		return out, nil
+	}
 	if err := s.burnRefusal(d, disks); err != nil {
 		out.Refused = err.Error()
+	}
+	if _, _, err := burnFormat.Check(r.Context(), d.Name); err == nil && d.Serial != "" {
+		out.FormatOK = true
 	}
 	return out, nil
 }
@@ -449,6 +546,15 @@ func (s *Server) BurnResume() {
 		}
 		var wait []burnjob.Saved
 		for _, sv := range l {
+			// formatting (FORMAT UNIT sent): the disk has no daN until it is done; the run waits for it
+			if f := sv.Format; f != nil && !f.Done && !f.Issued.IsZero() {
+				sv := sv
+				d := Disk{Name: sv.Disk, Serial: sv.Serial, Model: sv.Model, Size: sv.Size}
+				if err := s.startBurn(d, &sv); err == nil {
+					s.Log.Printf("burn-in: %s (%s) goes on formatting after the restart", sv.Disk, sv.Serial)
+					continue
+				}
+			}
 			var d *Disk
 			for i := range disks {
 				if (sv.Serial != "" && disks[i].Serial == sv.Serial) || (sv.Serial == "" && disks[i].Name == sv.Disk) {
@@ -487,7 +593,7 @@ func (s *Server) BurnResume() {
 			s.Log.Printf("burn-in: %s (%s) cannot go on after the restart: %s", sv.Disk, sv.Serial, why)
 			r := burnjob.Interrupted(sv, why, burnInterval)
 			s.burnAdd(BurnCheck{Disk: sv.Disk, Model: sv.Model, Serial: sv.Serial, Started: sv.Started, Finished: sv.Saved,
-				Verdict: disktest.JudgeBurnIn(r.BurnResult, sv.Before, nil), BurnIn: &r})
+				Verdict: burnjob.Judge(r), BurnIn: &r})
 			store.Drop(sv.Key)
 		}
 		l = wait
