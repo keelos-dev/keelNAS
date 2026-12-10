@@ -63,6 +63,9 @@ type AuditRecord struct {
 	Path   string `json:"path,omitempty"` // in the share, "/" separated, no leading slash
 	To     string `json:"to,omitempty"`   // rename: the new path
 	Detail string `json:"detail,omitempty"`
+	// below (auditShape): a change of permissions under a path whose permissions the same
+	// user changed a moment ago; auditStore decides with the ACL whether it is a record
+	below bool
 }
 
 // The access mask bits that say the data is read or written (MS-SMB2 2.2.13.1).
@@ -194,10 +197,12 @@ func parseAuditLine1(line string, now time.Time, roots map[string]string, kind f
 	r := AuditRecord{Time: t.Format(time.RFC3339), User: f[0], IP: f[1], Share: f[2]}
 	op, status, args := f[3], f[4], f[5:]
 	okCall := status == "ok"
-	// "Operation not supported" is what an open to change the permissions says when the user
-	// may not (Samba 4.22 on ZFS; the client gets ACCESS_DENIED): create_file looks at it
-	notSup := strings.Contains(strings.ToLower(status), "operation not supported")
-	if !okCall && !denied(status) && !(op == "create_file" && notSup) {
+	// An open to change the permissions that is refused (the client gets ACCESS_DENIED) does
+	// not say so here: seen with Samba 4.22 on ZFS are "Operation not supported" and, on a
+	// share's root, "Attribute not found". create_file looks at it: whatever it says but
+	// "there is no such file".
+	notThere := strings.Contains(strings.ToLower(status), "no such file")
+	if !okCall && !denied(status) && !(op == "create_file" && !notThere) {
 		return AuditRecord{}, false
 	}
 	root := roots[strings.ToLower(r.Share)] // keyed in lower case: a share's name is found in any case
@@ -231,6 +236,10 @@ func parseAuditLine1(line string, now time.Time, roots map[string]string, kind f
 				// somebody who may not tried to change the permissions or the owner: the
 				// open for it is what fails, fset_nt_acl is never reached
 				r.Act, r.Path, r.Detail = "denied", relPath(p, root), "permissions: not allowed"
+				if r.Path == "" {
+					// docs/15 section 8.3: nobody changes the root's list in Windows
+					r.Detail = "permissions: the list of the share itself is set in keelNAS (the share's settings), not in Windows"
+				}
 				return r, true
 			}
 			if !denied(status) {
@@ -347,13 +356,25 @@ const auditShapeKeep = 10 * time.Minute
 //   - Explorer opens folders without saying "folder" (the share's root at every connect, a new
 //     folder right after making it): an open of the root, of a path that was made or entered as
 //     a folder a moment ago, or of what isDir says is a folder, is no record.
-//   - Windows writes the permissions of a folder and then of everything in it, one by one: only
-//     the topmost path of such a run by one user is a record.
+//   - Windows writes the permissions of a folder and then of everything in it, one by one. A
+//     change under a path the same user changed within auditShapeKeep (before it, or anywhere
+//     in this batch: the order of the lines is not relied on) is marked "below"; auditStore
+//     drops it when the ACL says it only got what came down (auditOwnChanged).
 func auditShape(recs []AuditRecord, kinds []int, folders, acls map[string]time.Time, isDir func(share, path string) bool) []AuditRecord {
+	who := func(r AuditRecord) string {
+		return strings.ToLower(r.Share) + "\x00" + r.User + "\x00" + r.IP + "\x00"
+	}
+	at := func(r AuditRecord) time.Time { t, _ := time.Parse(time.RFC3339, r.Time); return t }
+	batch := map[string][]time.Time{}
+	for _, r := range recs {
+		if r.Act == "acl" {
+			batch[who(r)+r.Path] = append(batch[who(r)+r.Path], at(r))
+		}
+	}
 	out := recs[:0]
 	var last time.Time
 	for i, r := range recs {
-		t, _ := time.Parse(time.RFC3339, r.Time)
+		t := at(r)
 		if t.After(last) {
 			last = t
 		}
@@ -375,20 +396,20 @@ func auditShape(recs []AuditRecord, kinds []int, folders, acls map[string]time.T
 				continue
 			}
 		case r.Act == "acl":
-			who := k + r.User + "\x00" + r.IP + "\x00"
-			below := false
-			for p := r.Path; p != ""; {
+			w := who(r)
+			for p := r.Path; p != "" && !r.below; {
 				p = p[:max(strings.LastIndexByte(p, '/'), 0)]
-				if at, ok := acls[who+p]; ok && t.Sub(at) < auditShapeKeep {
-					acls[who+p] = t // the run goes on
-					below = true
-					break
+				if was, ok := acls[w+p]; ok && t.Sub(was) < auditShapeKeep {
+					acls[w+p] = t // the run goes on
+					r.below = true
+				}
+				for _, o := range batch[w+p] {
+					if d := t.Sub(o); d < auditShapeKeep && d > -auditShapeKeep {
+						r.below = true
+					}
 				}
 			}
-			if below {
-				continue
-			}
-			acls[who+r.Path] = t
+			acls[w+r.Path] = t
 		}
 		out = append(out, r)
 	}
@@ -400,6 +421,40 @@ func auditShape(recs []AuditRecord, kinds []int, folders, acls map[string]time.T
 		}
 	}
 	return out
+}
+
+// aclOwn is the part of an ACL that is the path's own: its named entries that did not come
+// down from above, as one string.
+func aclOwn(lines []string) string {
+	var own []string
+	for _, a := range parseACL(lines) {
+		if a.named() && !a.inherited() {
+			own = append(own, a.String())
+		}
+	}
+	return strings.Join(own, " ")
+}
+
+// auditOwnChanged says whether a change of permissions marked "below" is a record after all:
+// only when the path's own entries are not what they were the last time it was looked at (a
+// path never looked at: when it has any). own remembers them, by share and path, while keelnasd
+// runs. So what a folder hands down to everything in it is one record, the folder's, and
+// somebody given a folder further down right after it is another (docs/15 section 8.3).
+func auditOwnChanged(own map[string]string, r AuditRecord, lines []string) bool {
+	if len(own) > 20000 {
+		clear(own)
+	}
+	k := strings.ToLower(r.Share) + "\x00" + r.Path
+	now := aclOwn(lines)
+	was, known := own[k]
+	own[k] = now
+	if !r.below {
+		return true
+	}
+	if known {
+		return was != now
+	}
+	return now != ""
 }
 
 // aclSummary is an ACL (getfacl's entry lines) as a record's detail: the named entries, "name=rw"
@@ -579,8 +634,11 @@ func (s *Server) ensureAuditSyslog(st *State) error {
 	return nil
 }
 
-// auditTick (every minute): the lines of the minute before are read (syslogd has surely
-// reopened the file by then), then this minute's file is set aside for the next tick.
+// auditTick (every minute): the file syslogd writes is set aside (renamed, syslogd told to open
+// a new one) and read at once; what syslogd still wrote to it before it reopened is read at the
+// next tick, from where this one stopped (the place is kept in a file beside it, so a restart
+// of keelnasd reads nothing twice). A record is there a minute after the act at the latest
+// (it was two: docs/15 section 8.3).
 func (s *Server) auditTick(t time.Time) {
 	s.mu.Lock()
 	st := s.st.Clone()
@@ -589,17 +647,40 @@ func (s *Server) auditTick(t time.Time) {
 		s.Log.Printf("audit: %v", err)
 	}
 	work := auditLog + ".work"
-	if b, err := os.ReadFile(work); err == nil {
-		if err := s.auditStore(st, b); err != nil {
-			s.Log.Printf("audit: %v", err)
+	// read stores the whole lines after the place kept and returns the new place
+	read := func() (int64, bool) {
+		b, err := os.ReadFile(work)
+		if err != nil {
+			return 0, false
 		}
+		var off int64
+		if o, err := os.ReadFile(work + ".at"); err == nil {
+			off, _ = strconv.ParseInt(strings.TrimSpace(string(o)), 10, 64)
+		}
+		if off < 0 || off > int64(len(b)) {
+			off = 0
+		}
+		end := int64(bytes.LastIndexByte(b, '\n') + 1)
+		if end > off {
+			if err := s.auditStore(st, b[off:end]); err != nil {
+				s.Log.Printf("audit: %v", err)
+			}
+			off = end
+		}
+		return off, true
+	}
+	if _, ok := read(); ok {
 		os.Remove(work)
+		os.Remove(work + ".at")
 	}
 	if fi, err := os.Stat(auditLog); err == nil && fi.Size() > 0 {
 		if err := os.Rename(auditLog, work); err == nil {
 			os.WriteFile(auditLog, nil, 0o600)
 			if _, err := s.Sys.Run("", "service", "syslogd", "reload"); err != nil {
 				s.Log.Printf("audit: %v", err)
+			}
+			if off, ok := read(); ok {
+				os.WriteFile(work+".at", []byte(strconv.FormatInt(off, 10)), 0o600)
 			}
 		}
 	}
@@ -663,9 +744,22 @@ func (s *Server) auditStore(st *State, b []byte) error {
 		}
 	}
 	if len(aclPaths) > 0 {
-		for j, lines := range s.getACLs(aclPaths) {
-			recs[aclAt[j]].Detail = aclSummary(lines)
+		if s.auditOwn == nil {
+			s.auditOwn = map[string]string{}
 		}
+		drop := map[int]bool{}
+		for j, lines := range s.getACLs(aclPaths) {
+			i := aclAt[j]
+			recs[i].Detail = aclSummary(lines)
+			drop[i] = !auditOwnChanged(s.auditOwn, recs[i], lines)
+		}
+		kept := recs[:0]
+		for i, r := range recs {
+			if !drop[i] {
+				kept = append(kept, r)
+			}
+		}
+		recs = kept
 	}
 	out := map[string][]AuditRecord{}
 	for _, r := range recs {

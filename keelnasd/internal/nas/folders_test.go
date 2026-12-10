@@ -262,7 +262,7 @@ func TestFolders(t *testing.T) {
 	if c, m := call("PUT", "/v1/shares/cst", `{"rw":["alice","bob","carol"],"managers":["carol"],"root_managers":true}`); c != 200 || m["managers"].([]any)[0] != "carol" || len(m["rw"].([]any)) != 2 || m["root_managers"] != true {
 		t.Fatalf("managers: %d %v", c, m)
 	}
-	is("root with managers", home, append([]string{"user:carol" + full + "fd-----:allow", "user:alice" + read + "-------:allow", "user:alice" + modi + "fdi----:allow",
+	is("root with managers", home, append([]string{"user:carol:" + aclModify + ":-------:allow", "user:carol" + full + "fdi----:allow", "user:alice" + read + "-------:allow", "user:alice" + modi + "fdi----:allow",
 		"user:bob" + read + "-------:allow", "user:bob" + modi + "fdi----:allow"}, tail("fd-----")...)...)
 	is("a file in the root", filepath.Join(home, "rootfile.txt"), append([]string{"user:carol" + full + "------I:allow", "user:alice" + modi + "------I:allow", "user:bob" + modi + "------I:allow"}, tail("------I")...)...)
 	is("own list takes the manager", eigyo, append([]string{"user:carol" + full + "fd-----:allow"}, down("fd-----")...)...)

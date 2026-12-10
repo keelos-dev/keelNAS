@@ -59,6 +59,7 @@ type Server struct {
 	auditSeen map[string]time.Time // audit.go: the last minute's records, against repeats (the tick's)
 	// audit.go, auditShape (the tick's): paths seen as folders, and whose permissions were changed
 	auditFolders, auditACLs map[string]time.Time
+	auditOwn                map[string]string // auditOwnChanged
 	auditWas                map[string]string // audit.go: a renamed share's old name (lower case) -> its name now; under hmu
 
 	hmu          sync.Mutex // the fields below

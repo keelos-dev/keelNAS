@@ -61,7 +61,9 @@ func TestAuditShapeACL(t *testing.T) {
 	shape := func(recs ...AuditRecord) string {
 		var out []string
 		for _, r := range auditShape(recs, make([]int, len(recs)), folders, acls, func(_, _ string) bool { return false }) {
-			out = append(out, r.User+":"+r.Path)
+			if !r.below {
+				out = append(out, r.User+":"+r.Path)
+			}
 		}
 		return strings.Join(out, " ")
 	}
@@ -77,9 +79,41 @@ func TestAuditShapeACL(t *testing.T) {
 	if got := shape(rec("00:48:00", "kanri", "経理/d")); got != "" {
 		t.Errorf("a long run: %q", got)
 	}
-	// long after it, a file below is a change of its own; so is the share's root, and what is below it
-	if got := shape(rec("01:10:00", "kanri", "経理/c"), rec("01:10:01", "kanri", ""), rec("01:10:02", "kanri", "x/y")); got != "kanri:経理/c kanri:" {
+	// long after it, a file below is a change of its own; so is the share's root, and what is
+	// below the root is marked, also when its line comes first (docs/15 section 8.3)
+	if got := shape(rec("01:10:00", "kanri", "経理/c")); got != "kanri:経理/c" {
 		t.Errorf("later: %q", got)
+	}
+	if got := shape(rec("01:30:01", "kanri", "A"), rec("01:30:01", "kanri", ""), rec("01:30:02", "kanri", "x/y")); got != "kanri:" {
+		t.Errorf("the root: %q", got)
+	}
+}
+
+// What is marked "below" is a record only when the path's own entries changed.
+func TestAuditOwnChanged(t *testing.T) {
+	own := map[string]string{}
+	inh := []string{"user:kanri:rwxpDdaARWcCos:fd----I:allow", "owner@:rwxpDdaARWcCos:fd----I:allow"}
+	withX := append([]string{"user:x:r-x---a-R-c---:fd-----:allow"}, inh...)
+	r := func(p string, below bool) AuditRecord {
+		return AuditRecord{Share: "Docs", Act: "acl", Path: p, below: below}
+	}
+	for i, c := range []struct {
+		r     AuditRecord
+		lines []string
+		want  bool
+	}{
+		{r("B", false), inh, true},     // not below anything: always
+		{r("B/sub", true), inh, false}, // only what came down
+		{r("B", true), withX, true},    // somebody was given B right after the change above it
+		{r("B", true), withX, false},   // the change above is handed down once more
+		{r("B", true), inh, true},      // x taken out again
+		{r("C", true), withX, true},    // never looked at, has entries of its own: recorded once
+		{r("C", true), withX, false},
+		{r("C", false), withX, true},
+	} {
+		if got := auditOwnChanged(own, c.r, c.lines); got != c.want {
+			t.Errorf("%d %s: %v", i, c.r.Path, got)
+		}
 	}
 }
 
@@ -114,8 +148,9 @@ func TestAuditACLStoreNoteKeep(t *testing.T) {
 	t.Cleanup(func() { time.Local = old })
 	inner := f.Handle
 	f.Handle = func(cmd, in string) (string, error, bool) {
-		if cmd == "getfacl /shares/docs/経理" {
-			return "# file: /shares/docs/経理\n# owner: kanri\n# group: keelnas\n      user:taroy:rwxpDdaARWc--s:fd-----:allow\n            owner@:rwxp--aARWcCos:-------:allow\n", nil, true
+		if cmd == "getfacl /shares/docs/経理 /shares/docs/経理/a.xlsx" {
+			return "# file: /shares/docs/経理\n# owner: kanri\n# group: keelnas\n      user:taroy:rwxpDdaARWc--s:fd-----:allow\n            owner@:rwxp--aARWcCos:-------:allow\n" +
+				"# file: /shares/docs/経理/a.xlsx\n# owner: kanri\n# group: keelnas\n      user:taroy:rwxpDdaARWc--s:------I:allow\n", nil, true
 		}
 		return inner(cmd, in)
 	}

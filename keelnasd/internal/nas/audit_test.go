@@ -1,6 +1,7 @@
 package nas
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"log"
@@ -73,6 +74,12 @@ func TestParseAuditLine(t *testing.T) {
 		// somebody who may not: the open to change them is refused (as a real Samba 4.22 logs it)
 		{line("Nov 18 00:31:22", "bob|192.0.2.6|docs|create_file|fail (Operation not supported)|0xc0000|file|open|/shares/docs/経理/a.txt"),
 			&AuditRecord{Time: "2026-11-18T00:31:22Z", User: "bob", IP: "192.0.2.6", Share: "docs", Act: "denied", Path: "経理/a.txt", Detail: "permissions: not allowed"}},
+		// a manager on the share's root (docs/15 section 8.3; the status is the real one)
+		{line("Nov 18 00:31:22", "kanri|192.0.2.8|docs|create_file|fail (Attribute not found)|0xc0000|file|open|/shares/docs"),
+			&AuditRecord{Time: "2026-11-18T00:31:22Z", User: "kanri", IP: "192.0.2.8", Share: "docs", Act: "denied",
+				Detail: "permissions: the list of the share itself is set in keelNAS (the share's settings), not in Windows"}},
+		{line("Nov 18 00:31:22", "kanri|192.0.2.8|docs|create_file|fail (No such file or directory)|0xc0000|file|open|/shares/docs/gone"), nil},
+		{line("Nov 18 00:31:22", "kanri|192.0.2.8|docs|create_file|fail (Attribute not found)|0x120089|file|open|/shares/docs/x"), nil},
 		// connecting to the share
 		{line("Nov 18 00:31:18", "alice|192.0.2.5|docs|connect|ok|docs"),
 			&AuditRecord{Time: "2026-11-18T00:31:18Z", User: "alice", IP: "192.0.2.5", Share: "docs", Act: "connect"}},
@@ -206,7 +213,8 @@ func TestAuditTickAndQuery(t *testing.T) {
 		line("Nov 18 00:31:12", "alice|192.0.2.5|gone|unlinkat|ok|/shares/gone/x"),
 	}
 	os.WriteFile(auditLog, []byte(strings.Join(lines, "\n")+"\n"), 0o600)
-	// this tick sets the lines aside (syslogd reopens), the next one stores them
+	// this tick sets the lines aside (syslogd reopens) and stores them; what syslogd still
+	// wrote to the old file (and the half line it was writing) is the next tick's
 	s.auditTick(auditNow)
 	if _, err := os.Stat(auditLog + ".work"); err != nil || !f.Ran("service syslogd reload") {
 		t.Fatalf("not set aside: %v %v", err, f.Calls)
@@ -214,11 +222,30 @@ func TestAuditTickAndQuery(t *testing.T) {
 	if b, _ := os.ReadFile(auditLog); len(b) != 0 {
 		t.Errorf("the new log is not empty: %q", b)
 	}
-	s.auditTick(auditNow.Add(time.Minute))
+	dir := filepath.Join(pool, ".keelnas", "audit", "docs")
+	if b, _ := os.ReadFile(filepath.Join(dir, "2026-11-18.jsonl")); strings.Count(string(b), "\n") != 2 {
+		t.Errorf("not stored by the first tick:\n%s", b)
+	}
+	late := line("Nov 18 00:31:30", "bob|192.0.2.6|docs|unlinkat|ok|/shares/docs/late.txt")
+	wf, _ := os.OpenFile(auditLog+".work", os.O_APPEND|os.O_WRONLY, 0)
+	wf.WriteString(late[:20])
+	wf.Close()
+	s.auditTick(auditNow) // a tick in between (a forced one): nothing twice, the half line waits
 	if _, err := os.Stat(auditLog + ".work"); err == nil {
 		t.Error("the set-aside lines stay")
 	}
-	dir := filepath.Join(pool, ".keelnas", "audit", "docs")
+	os.WriteFile(auditLog, []byte(late+"\n"), 0o600)
+	s.auditTick(auditNow.Add(time.Minute))
+	s.auditTick(auditNow.Add(2 * time.Minute))
+	if b, _ := os.ReadFile(filepath.Join(dir, "2026-11-18.jsonl")); strings.Count(string(b), "\n") != 3 || !strings.Contains(string(b), "late.txt") {
+		t.Errorf("the late line:\n%s", b)
+	}
+	if _, err := os.Stat(auditLog + ".work.at"); err == nil {
+		t.Error("the place file stays")
+	}
+	// the rest of the test is about the first lines
+	day, _ := os.ReadFile(filepath.Join(dir, "2026-11-18.jsonl"))
+	os.WriteFile(filepath.Join(dir, "2026-11-18.jsonl"), day[:bytes.LastIndexByte(day[:len(day)-1], '\n')+1], 0o600)
 	b, err := os.ReadFile(filepath.Join(dir, "2026-11-18.jsonl"))
 	if err != nil {
 		t.Fatal(err)

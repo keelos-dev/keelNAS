@@ -184,7 +184,15 @@ var aclTail = []string{"owner@:" + aclFull + ":fd-----:allow", "group@:" + aclNo
 // (an entry for the root and an inherit-only one). guests are the names that are only in the
 // list of a folder of the share (docs/07): they may see and pass the root, nothing more. A name
 // that is not on the NAS is left out.
-func ShareACL(st *State, sh Share, guests []string) []string {
+//
+// A manager has everything but "change the permissions" and "take ownership" on the root
+// itself, and everything from one level down (docs/15 section 8.3): the root's list is the
+// share's, set in keelNAS and written again by every apply. What Windows' security tab put
+// there would be lost at the next apply while what it handed down stayed, and who is only
+// there is not let in by Samba ("valid users"). So Samba refuses the change.
+func ShareACL(st *State, sh Share, guests []string) []string { return shareACL(st, sh, guests, true) }
+
+func shareACL(st *State, sh Share, guests []string, root bool) []string {
 	var acl []string
 	done := map[string]bool{}
 	add := func(name, perm, flags string) {
@@ -193,7 +201,12 @@ func ShareACL(st *State, sh Share, guests []string) []string {
 		}
 	}
 	for _, n := range sorted(sh.Managers) {
-		add(n, aclFull, "fd-----")
+		if root {
+			add(n, aclModify, "-------")
+			add(n, aclFull, "fdi----")
+		} else {
+			add(n, aclFull, "fd-----")
+		}
 		done[n] = true
 	}
 	for _, n := range sorted(sh.RW) {
@@ -227,7 +240,7 @@ func ShareACL(st *State, sh Share, guests []string) []string {
 // (always), the folder's read-write and read-only names, aclTail. Nothing of the share's own
 // lists: who is not named here does not get in.
 func FolderACL(st *State, sh Share, rw, ro []string) []string {
-	acl := ShareACL(st, Share{Managers: sh.Managers, RW: rw, RO: ro}, nil)
+	acl := shareACL(st, Share{Managers: sh.Managers, RW: rw, RO: ro}, nil, false)
 	for i, e := range acl { // its members do not delete or rename the folder itself
 		acl[i] = strings.Replace(e, ":"+aclModify+":", ":"+aclModifyIn+":", 1)
 	}
