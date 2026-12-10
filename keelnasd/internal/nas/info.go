@@ -335,9 +335,10 @@ func ParseDatasets(out string) map[string]Dataset {
 
 // PwUser is a line of `pw usershow -a` (master.passwd format).
 type PwUser struct {
-	Name string
-	UID  int
-	GID  int
+	Name  string
+	UID   int
+	GID   int
+	Gecos string
 }
 
 func ParsePwUsers(out string) map[string]PwUser {
@@ -352,7 +353,11 @@ func ParsePwUsers(out string) map[string]PwUser {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		m[f[0]] = PwUser{Name: f[0], UID: uid, GID: gid}
+		u := PwUser{Name: f[0], UID: uid, GID: gid}
+		if len(f) >= 8 {
+			u.Gecos = f[7]
+		}
+		m[f[0]] = u
 	}
 	return m
 }

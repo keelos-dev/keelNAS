@@ -732,7 +732,7 @@ func (s *Server) postUser(r *http.Request) (any, error) {
 	u := User{Name: req.Name, UID: st.NextUID(taken)}
 	st.Users = append(st.Users, u)
 	// The system user first (smbpasswd needs it), then the password, then the state.
-	if err := s.ensureUser(u, pw); err != nil {
+	if err := s.ensureUser(u, "", pw); err != nil {
 		return nil, err
 	}
 	if err := s.setPassword(u.Name, req.Password); err != nil {

@@ -269,7 +269,7 @@ func TestMoveRemapPeople(t *testing.T) {
 	}
 	w.mu.Lock()
 	z.groups = "keelnas:*:2000:\nproj:*:2001:\nmedia:*:2002:\nkstaff:*:70000:\n"
-	w.users["kay"] = PwUser{"kay", 70001, GroupID} // a keelAuth user here
+	w.users["kay"] = PwUser{Name: "kay", UID: 70001, GID: GroupID} // a keelAuth user here
 	w.mu.Unlock()
 	in := &mvInfo{
 		Users: []mvUser{{"alice", 2001, "local"}, {"bob", 2002, "local"}, {"dave", 2003, "local"}, {"erin", 2002 + 1000, "local"}},

@@ -170,7 +170,7 @@ func (s *Server) applyDirectory(st *State, pw map[string]PwUser, fail func(strin
 				}
 				continue
 			}
-			if err := s.ensureUser(User{Name: u.Name, UID: u.UID}, pw); err != nil {
+			if err := s.ensureUser(User{Name: u.Name, UID: u.UID}, FullName(u.Name, u.DisplayName), pw); err != nil {
 				fail("user %s: %v", u.Name, err)
 			}
 		}
@@ -522,6 +522,7 @@ func (s *Server) putDirectory(r *http.Request) (any, error) {
 	if err := s.syncSamba(d.Users, hashes, goneUsers); err != nil {
 		errs = append(errs, "samba: "+err.Error())
 	}
+	s.sambaFullNames(st)
 	s.refreshCopies()
 	if errs == nil {
 		errs = []string{}

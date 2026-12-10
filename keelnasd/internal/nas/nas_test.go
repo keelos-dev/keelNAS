@@ -197,7 +197,7 @@ type world struct {
 
 func newWorld(t *testing.T) (*world, *sys.Fake) {
 	w := &world{
-		users:    map[string]PwUser{"root": {"root", 0, 0}, "keel": {"keel", 1001, 1001}},
+		users:    map[string]PwUser{"root": {Name: "root"}, "keel": {Name: "keel", UID: 1001, GID: 1001}},
 		datasets: map[string]string{},
 		mps:      map[string]string{},
 		altroot:  map[string]string{},
@@ -235,14 +235,15 @@ func newWorld(t *testing.T) (*world, *sys.Fake) {
 		case line == "pw usershow -a":
 			var b strings.Builder
 			for _, u := range w.users {
-				fmt.Fprintf(&b, "%s:*:%d:%d::0:0::/nonexistent:/usr/sbin/nologin\n", u.Name, u.UID, u.GID)
+				fmt.Fprintf(&b, "%s:*:%d:%d::0:0:%s:/nonexistent:/usr/sbin/nologin\n", u.Name, u.UID, u.GID, u.Gecos)
 			}
 			return b.String(), nil, true
 		case strings.HasPrefix(line, "pw groupshow"):
 			return "keelnas:*:2000:", nil, true
 		case strings.HasPrefix(line, "pw useradd"):
 			uid, _ := strconv.Atoi(a[5])
-			w.users[a[3]] = PwUser{a[3], uid, GroupID}
+			gecos, _, _ := strings.Cut(line[strings.Index(line, " -c ")+4:], " -d /nonexistent")
+			w.users[a[3]] = PwUser{a[3], uid, GroupID, gecos}
 			return "", nil, true
 		case strings.HasPrefix(line, "pw userdel"):
 			delete(w.users, a[3])
@@ -591,7 +592,7 @@ func TestApplyRebuilds(t *testing.T) {
 	}
 	f.WriteFile(StatePath, st.Marshal(), 0o600)
 	w.pools["777"] = "tank"
-	w.users["stale"] = PwUser{"stale", 2009, GroupID}
+	w.users["stale"] = PwUser{Name: "stale", UID: 2009, GID: GroupID}
 	s, err := NewServer(f, StatePath, "test", log.New(io.Discard, "", 0))
 	if err != nil {
 		t.Fatal(err)

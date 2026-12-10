@@ -177,7 +177,7 @@ func (s *Server) applyLocked() []string {
 		want := map[string]bool{}
 		for _, u := range st.Users {
 			want[u.Name] = true
-			if err := s.ensureUser(u, pw); err != nil {
+			if err := s.ensureUser(u, "", pw); err != nil {
 				fail("user %s: %v", u.Name, err)
 			}
 		}
@@ -261,6 +261,7 @@ func (s *Server) applyLocked() []string {
 	if err := s.importPasswords(); err != nil {
 		fail("restore the Samba passwords: %v", err)
 	}
+	s.sambaFullNames(st)
 
 	// 5. Services: start what is not running, reload what has a new configuration.
 	s.names.SetNames(st.Names) // a restored or handed-over state may bring other names (lannames.go)
@@ -326,19 +327,31 @@ func (s *Server) pwUsers() (map[string]PwUser, error) {
 	return ParsePwUsers(out), nil
 }
 
-func (s *Server) ensureUser(u User, pw map[string]PwUser) error {
+// ensureUser makes the system account of a user, or puts its group and its full name (docs/14)
+// right; full "" = the account name.
+func (s *Server) ensureUser(u User, full string, pw map[string]PwUser) error {
+	if full == "" {
+		full = u.Name
+	}
 	have, ok := pw[u.Name]
 	if !ok {
 		_, err := s.run("", "pw", "useradd", "-n", u.Name, "-u", strconv.Itoa(u.UID), "-g", Group,
-			"-c", "keelNAS user", "-d", "/nonexistent", "-s", "/usr/sbin/nologin", "-w", "no")
+			"-c", full, "-d", "/nonexistent", "-s", "/usr/sbin/nologin", "-w", "no")
 		return err
 	}
 	if have.UID != u.UID {
 		return fmt.Errorf("the system has %s with uid %d, the state says %d", u.Name, have.UID, u.UID)
 	}
 	if have.GID != GroupID {
-		_, err := s.run("", "pw", "usermod", "-n", u.Name, "-g", Group)
-		return err
+		if _, err := s.run("", "pw", "usermod", "-n", u.Name, "-g", Group); err != nil {
+			return err
+		}
+	}
+	if have.Gecos != full {
+		// a name pw does not take must not stop the rest: the account keeps its old full name
+		if _, err := s.run("", "pw", "usermod", "-n", u.Name, "-c", full); err != nil {
+			s.Log.Printf("full name of %s: %v", u.Name, err)
+		}
 	}
 	return nil
 }
