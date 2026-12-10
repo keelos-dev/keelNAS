@@ -171,6 +171,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("DELETE /v1/users/{name}", s.wrap(s.deleteUser))
 	m.HandleFunc("GET /v1/shares", s.wrap(s.getShares))
 	m.HandleFunc("GET /v1/audit", s.wrap(s.getAudit))
+	m.HandleFunc("GET /v1/audit/settings", s.wrap(s.getAuditSettings))
+	m.HandleFunc("PUT /v1/audit/settings", s.wrap(s.putAuditSettings))
 	m.HandleFunc("POST /v1/shares", s.wrap(s.postShare))
 	m.HandleFunc("PUT /v1/shares/{name}", s.wrap(s.putShare))
 	m.HandleFunc("DELETE /v1/shares/{name}", s.wrap(s.deleteShare))
@@ -1045,6 +1047,9 @@ func (s *Server) putShare(r *http.Request) (any, error) {
 	if sh.Name != before.Name {
 		s.Log.Printf("share %s is now %s", before.Name, sh.Name)
 		name = sh.Name
+	}
+	if !slices.Equal(before.RW, sh.RW) || !slices.Equal(before.RO, sh.RO) || !slices.Equal(before.Managers, sh.Managers) {
+		s.auditNote(*sh, r, "", listSummary(*sh))
 	}
 	// the files that inherited the old lists get the new ones (docs/07); folders with a list
 	// of their own only take the new managers

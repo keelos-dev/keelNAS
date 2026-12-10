@@ -106,6 +106,9 @@ type State struct {
 	Network  *Network        `json:"network,omitempty"` // the LAN NIC (network.go); nil = DHCP
 	// Names: the names answered on the LAN (lannames.go, docs/11); none = no name is answered
 	Names []string `json:"names,omitempty"`
+	// AuditKeepDays: how long the access records are kept (audit.go, docs/15); nil = 365 days,
+	// 0 = never deleted
+	AuditKeepDays *int `json:"audit_keep_days,omitempty"`
 	// Directory: connected to keelAuth, its users and groups (directory.go); nil = not connected
 	Directory *Directory `json:"directory,omitempty"`
 	// Backups: the systems whose backups keelNAS fetches (backuppull.go, docs/08)

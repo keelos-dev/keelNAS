@@ -57,7 +57,9 @@ type Server struct {
 	burn   burnRT             // the burn-ins (burnin.go)
 
 	auditSeen map[string]time.Time // audit.go: the last minute's records, against repeats (the tick's)
-	auditWas  map[string]string    // audit.go: a renamed share's old name (lower case) -> its name now; under hmu
+	// audit.go, auditShape (the tick's): paths seen as folders, and whose permissions were changed
+	auditFolders, auditACLs map[string]time.Time
+	auditWas                map[string]string // audit.go: a renamed share's old name (lower case) -> its name now; under hmu
 
 	hmu          sync.Mutex // the fields below
 	restoredFrom string

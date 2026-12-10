@@ -22,13 +22,15 @@ import (
 // did what to which file (the opens that only look at a file's attributes, Explorer's
 // desktop.ini and thumbnails and the same thing again within a minute are dropped) and appends
 // it to <pool>/.keelnas/audit/<share>/<UTC date>.jsonl on the share's own pool: the records
-// outlive a system disk swap, and no share shows them. Kept auditKeepDays days.
+// outlive a system disk swap, and no share shows them. Kept auditKeepDefault days, or as long
+// as the setting says (docs/15).
 
 const (
-	auditSyslogConf = "/usr/local/etc/syslog.d/keelnas-audit.conf"
-	auditKeepDays   = 365
-	auditMaxDays    = 366  // one query looks at most this many days
-	auditMaxRecords = 5000 // and answers at most this many records
+	auditSyslogConf  = "/usr/local/etc/syslog.d/keelnas-audit.conf"
+	auditKeepDefault = 365   // days, when nothing is set
+	auditKeepMax     = 36500 // the longest that can be set, other than "never deleted"
+	auditMaxDays     = 366   // one query looks at most this many days
+	auditMaxRecords  = 5000  // and answers at most this many records
 )
 
 // auditLog is where syslogd writes the lines (a variable for the tests).
@@ -42,8 +44,8 @@ const auditSyslogText = "# Written by keelnasd: Samba's access records (vfs_full
 // first so that it sees every call. create_file carries the access mask (docs/04 18.1):
 // reading the data and only looking at the attributes are told apart there.
 const auditSmb = `  full_audit:prefix = %u|%I|%S
-  full_audit:success = connect create_file renameat unlinkat mkdirat
-  full_audit:failure = connect create_file renameat unlinkat mkdirat
+  full_audit:success = connect create_file renameat unlinkat mkdirat fset_nt_acl
+  full_audit:failure = connect create_file renameat unlinkat mkdirat fset_nt_acl
   full_audit:facility = LOCAL5
   full_audit:priority = INFO
 `
@@ -54,8 +56,9 @@ type AuditRecord struct {
 	User  string `json:"user"`
 	IP    string `json:"ip"`
 	Share string `json:"share"`
-	// Act: connect, read, write, create, rename, delete, mkdir, or denied (a refused open,
-	// rename, delete or new folder; Detail says which and why)
+	// Act: connect, read, write, create, rename, delete, mkdir, acl (the permissions of Path
+	// were changed; Detail is the list after it), or denied (a refused open, rename, delete,
+	// new folder or change of permissions; Detail says which and why)
 	Act    string `json:"act"`
 	Path   string `json:"path,omitempty"` // in the share, "/" separated, no leading slash
 	To     string `json:"to,omitempty"`   // rename: the new path
@@ -67,6 +70,8 @@ const (
 	maskReadData   = 0x00000001
 	maskWriteData  = 0x00000002
 	maskAppendData = 0x00000004
+	maskWriteDAC   = 0x00040000
+	maskWriteOwner = 0x00080000
 	maskMaxAllowed = 0x02000000
 	maskGenericAll = 0x10000000
 	maskGenWrite   = 0x40000000
@@ -129,9 +134,45 @@ func denied(status string) bool {
 		strings.Contains(s, "operation not permitted") || strings.Contains(s, "access_denied")
 }
 
+// What a line is besides its record (parseAuditLineKind), for auditShape.
+const (
+	lineRecord = iota
+	lineDir    // a folder was opened as a folder: no record, but its path is a folder's
+	lineOpen   // an open that did not say "folder": Explorer opens folders like that too
+)
+
+// tmpName: Samba makes a folder under a temporary name, ".::TMPNAME:D:<pid>%<number>:<name>",
+// and renames it (seen with 4.22: the new folder gets its inherited ACL before anybody sees
+// it). It returns the path with the real name; ok says it was such a name.
+func tmpName(p string) (string, bool) {
+	i := strings.LastIndexByte(p, '/') + 1
+	rest, ok := strings.CutPrefix(p[i:], ".::TMPNAME:")
+	if !ok {
+		return p, false
+	}
+	// D:<pid>%<number>:<name>
+	f := strings.SplitN(rest, ":", 3)
+	if len(f) != 3 || f[2] == "" {
+		return p, false
+	}
+	return p[:i] + f[2], true
+}
+
 // parseAuditLine turns one syslogd line into a record; ok=false for lines that are not
 // full_audit's or that say nothing worth keeping. roots: share name -> its path.
 func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditRecord, bool) {
+	r, kind, ok := parseAuditLineKind(line, now, roots)
+	return r, ok && kind != lineDir
+}
+
+func parseAuditLineKind(line string, now time.Time, roots map[string]string) (AuditRecord, int, bool) {
+	r, kind := AuditRecord{}, lineRecord
+	set := func(k int) { kind = k }
+	r, ok := parseAuditLine1(line, now, roots, set)
+	return r, kind, ok
+}
+
+func parseAuditLine1(line string, now time.Time, roots map[string]string, kind func(int)) (AuditRecord, bool) {
 	t, rest, ok := parseSyslogTime(line, now)
 	if !ok {
 		return AuditRecord{}, false
@@ -153,7 +194,10 @@ func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditR
 	r := AuditRecord{Time: t.Format(time.RFC3339), User: f[0], IP: f[1], Share: f[2]}
 	op, status, args := f[3], f[4], f[5:]
 	okCall := status == "ok"
-	if !okCall && !denied(status) {
+	// "Operation not supported" is what an open to change the permissions says when the user
+	// may not (Samba 4.22 on ZFS; the client gets ACCESS_DENIED): create_file looks at it
+	notSup := strings.Contains(strings.ToLower(status), "operation not supported")
+	if !okCall && !denied(status) && !(op == "create_file" && notSup) {
 		return AuditRecord{}, false
 	}
 	root := roots[strings.ToLower(r.Share)] // keyed in lower case: a share's name is found in any case
@@ -183,10 +227,22 @@ func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditR
 			return AuditRecord{}, false
 		}
 		if !okCall {
+			if mask&(maskWriteDAC|maskWriteOwner) != 0 {
+				// somebody who may not tried to change the permissions or the owner: the
+				// open for it is what fails, fset_nt_acl is never reached
+				r.Act, r.Path, r.Detail = "denied", relPath(p, root), "permissions: not allowed"
+				return r, true
+			}
+			if !denied(status) {
+				return AuditRecord{}, false
+			}
 			return refuse("open", p)
 		}
 		if args[1] == "dir" {
-			return AuditRecord{}, false // entering a folder; a new one is mkdirat
+			// entering a folder; a new one is mkdirat
+			kind(lineDir)
+			r.Path = relPath(p, root)
+			return r, true
 		}
 		write := mask&(maskWriteData|maskAppendData|maskGenWrite|maskGenericAll) != 0
 		read := mask&(maskReadData|maskGenRead|maskGenericAll|maskMaxAllowed) != 0
@@ -201,10 +257,16 @@ func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditR
 			return AuditRecord{}, false // attributes, security, a delete-on-close open (unlinkat follows)
 		}
 		r.Path = relPath(p, root)
+		if r.Act != "create" {
+			kind(lineOpen)
+		}
 		return r, true
 	case "renameat":
 		if len(args) < 2 {
 			return AuditRecord{}, false
+		}
+		if _, tmp := tmpName(args[0]); tmp {
+			return AuditRecord{}, false // the second half of a new folder: mkdirat has it
 		}
 		if !okCall {
 			return refuse("rename", args[0])
@@ -224,10 +286,28 @@ func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditR
 		if len(args) < 1 {
 			return AuditRecord{}, false
 		}
+		p, _ := tmpName(args[0])
 		if !okCall {
-			return refuse("mkdir", args[0])
+			return refuse("mkdir", p)
 		}
-		r.Act, r.Path = "mkdir", relPath(args[0], root)
+		r.Act, r.Path = "mkdir", relPath(p, root)
+		return r, true
+	case "fset_nt_acl":
+		// "path [the new security descriptor as SDDL]"; seen with 4.22: "path []"
+		if len(args) < 1 {
+			return AuditRecord{}, false
+		}
+		p := strings.Join(args, "|")
+		if i := strings.LastIndex(p, " ["); i >= 0 && strings.HasSuffix(p, "]") {
+			p = p[:i]
+		}
+		if auditNoise(p) {
+			return AuditRecord{}, false
+		}
+		if !okCall {
+			return refuse("permissions", p)
+		}
+		r.Act, r.Path = "acl", relPath(p, root)
 		return r, true
 	}
 	return AuditRecord{}, false
@@ -257,6 +337,173 @@ func auditDedup(recs []AuditRecord, seen map[string]time.Time) []AuditRecord {
 		}
 	}
 	return out
+}
+
+// auditShapeKeep: how long auditShape remembers a folder and a change of permissions.
+const auditShapeKeep = 10 * time.Minute
+
+// auditShape is what one line cannot tell (docs/15), over the lines in order; folders and acls
+// are kept between batches. recs and kinds are parseAuditLineKind's.
+//   - Explorer opens folders without saying "folder" (the share's root at every connect, a new
+//     folder right after making it): an open of the root, of a path that was made or entered as
+//     a folder a moment ago, or of what isDir says is a folder, is no record.
+//   - Windows writes the permissions of a folder and then of everything in it, one by one: only
+//     the topmost path of such a run by one user is a record.
+func auditShape(recs []AuditRecord, kinds []int, folders, acls map[string]time.Time, isDir func(share, path string) bool) []AuditRecord {
+	out := recs[:0]
+	var last time.Time
+	for i, r := range recs {
+		t, _ := time.Parse(time.RFC3339, r.Time)
+		if t.After(last) {
+			last = t
+		}
+		k := strings.ToLower(r.Share) + "\x00"
+		switch {
+		case kinds[i] == lineDir:
+			folders[k+r.Path] = t
+			continue
+		case r.Act == "mkdir":
+			folders[k+r.Path] = t
+		case r.Act == "rename":
+			if _, ok := folders[k+r.Path]; ok {
+				delete(folders, k+r.Path)
+				folders[k+r.To] = t
+			}
+		case kinds[i] == lineOpen:
+			if _, ok := folders[k+r.Path]; ok || r.Path == "" || isDir(r.Share, r.Path) {
+				folders[k+r.Path] = t
+				continue
+			}
+		case r.Act == "acl":
+			who := k + r.User + "\x00" + r.IP + "\x00"
+			below := false
+			for p := r.Path; p != ""; {
+				p = p[:max(strings.LastIndexByte(p, '/'), 0)]
+				if at, ok := acls[who+p]; ok && t.Sub(at) < auditShapeKeep {
+					acls[who+p] = t // the run goes on
+					below = true
+					break
+				}
+			}
+			if below {
+				continue
+			}
+			acls[who+r.Path] = t
+		}
+		out = append(out, r)
+	}
+	for _, m := range []map[string]time.Time{folders, acls} {
+		for k, t := range m {
+			if last.Sub(t) >= auditShapeKeep {
+				delete(m, k)
+			}
+		}
+	}
+	return out
+}
+
+// aclSummary is an ACL (getfacl's entry lines) as a record's detail: the named entries, "name=rw"
+// (read and write), "=ro", "=full" (may change the permissions too) or "=special", a refusal as
+// "deny name"; a group is "@name". Entries of its own first; "inherited:" before those from above.
+func aclSummary(lines []string) string {
+	var own, inh []string
+	for _, a := range parseACL(lines) {
+		if !a.named() {
+			continue
+		}
+		has := func(c string) bool { return strings.Contains(a.perm, c) }
+		n := shareName(a.who)
+		switch {
+		case a.kind != "allow":
+			n = "deny " + n
+		case has("C"):
+			n += "=full"
+		case has("r") && has("w") && has("x"):
+			n += "=rw"
+		case has("r") && has("x") && !has("w") && !has("p"):
+			n += "=ro"
+		default:
+			n += "=special"
+		}
+		if a.inherited() {
+			inh = append(inh, n)
+		} else {
+			own = append(own, n)
+		}
+	}
+	d := strings.Join(own, ", ")
+	if len(inh) > 0 {
+		if d != "" {
+			d += "; "
+		}
+		d += "inherited: " + strings.Join(inh, ", ")
+	}
+	return d
+}
+
+// listSummary is a share's list in aclSummary's words.
+func listSummary(sh Share) string {
+	var d []string
+	for _, n := range sh.RW {
+		if !slices.Contains(sh.Managers, n) {
+			d = append(d, n+"=rw")
+		}
+	}
+	for _, n := range sh.RO {
+		d = append(d, n+"=ro")
+	}
+	for _, n := range sh.Managers {
+		d = append(d, n+"=full")
+	}
+	return strings.Join(d, ", ")
+}
+
+// auditNote records a change of permissions made through keelNAS's own API (the share's list,
+// a folder's) in the share's records: who is keel's user (X-Keel-User), no address.
+func (s *Server) auditNote(sh Share, r *http.Request, path, detail string) {
+	if !sh.Audit {
+		return
+	}
+	who := r.Header.Get("X-Keel-User")
+	if who == "" {
+		who = "keel"
+	}
+	rec := AuditRecord{Time: s.now().UTC().Format(time.RFC3339), User: who, Share: sh.Name, Act: "acl", Path: path, Detail: "set in keelNAS: " + detail}
+	if err := s.auditAppend(sh, []AuditRecord{rec}); err != nil {
+		s.Log.Printf("audit: %v", err)
+	}
+}
+
+// auditAppend adds records to a share's day files.
+func (s *Server) auditAppend(sh Share, recs []AuditRecord) error {
+	dir := s.auditDir(sh)
+	if dir == "" {
+		return fmt.Errorf("share %s: its pool is not mounted, records dropped", sh.Name)
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	days := map[string][]byte{}
+	for _, r := range recs {
+		j, _ := json.Marshal(r)
+		days[r.Time[:10]] = append(append(days[r.Time[:10]], j...), '\n')
+	}
+	var errs []string
+	for day, lines := range days {
+		f, err := os.OpenFile(filepath.Join(dir, day+".jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
+		if err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
+		if _, err := f.Write(lines); err != nil {
+			errs = append(errs, err.Error())
+		}
+		f.Close()
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 // auditDir is where a share's records are kept on its pool ("" when the pool is not mounted).
@@ -385,57 +632,58 @@ func (s *Server) auditStore(st *State, b []byte) error {
 	s.hmu.Unlock()
 	now := s.now()
 	var recs []AuditRecord
+	var kinds []int
 	sc := bufio.NewScanner(bytes.NewReader(b))
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	for sc.Scan() {
-		if r, ok := parseAuditLine(sc.Text(), now.In(time.Local), roots); ok {
-			recs = append(recs, r)
+		if r, kind, ok := parseAuditLineKind(sc.Text(), now.In(time.Local), roots); ok {
+			recs, kinds = append(recs, r), append(kinds, kind)
 		}
 	}
 	if s.auditSeen == nil {
-		s.auditSeen = map[string]time.Time{}
+		s.auditSeen, s.auditFolders, s.auditACLs = map[string]time.Time{}, map[string]time.Time{}, map[string]time.Time{}
 	}
+	onDisk := func(share, path string) string {
+		if root := roots[strings.ToLower(share)]; root != "" {
+			return filepath.Join(root, filepath.FromSlash(path))
+		}
+		return ""
+	}
+	recs = auditShape(recs, kinds, s.auditFolders, s.auditACLs, func(share, path string) bool {
+		fi, err := os.Stat(onDisk(share, path))
+		return err == nil && fi.IsDir()
+	})
 	recs = auditDedup(recs, s.auditSeen)
-	// share -> day -> lines
-	out := map[string]map[string][]byte{}
+	// what the permissions are now (a minute later at most), for the changes that are left
+	var aclAt []int
+	var aclPaths []string
+	for i, r := range recs {
+		if p := onDisk(r.Share, r.Path); r.Act == "acl" && p != "" {
+			aclAt, aclPaths = append(aclAt, i), append(aclPaths, p)
+		}
+	}
+	if len(aclPaths) > 0 {
+		for j, lines := range s.getACLs(aclPaths) {
+			recs[aclAt[j]].Detail = aclSummary(lines)
+		}
+	}
+	out := map[string][]AuditRecord{}
 	for _, r := range recs {
-		day := r.Time[:10]
 		// under the name as it is spelled now, whatever case the line has it in
 		if sh, ok := byName[strings.ToLower(r.Share)]; ok {
 			r.Share = sh.Name
 		}
-		if out[r.Share] == nil {
-			out[r.Share] = map[string][]byte{}
-		}
-		j, _ := json.Marshal(r)
-		out[r.Share][day] = append(append(out[r.Share][day], j...), '\n')
+		out[r.Share] = append(out[r.Share], r)
 	}
 	var errs []string
-	for name, days := range out {
+	for name, rs := range out {
 		sh, ok := byName[strings.ToLower(name)]
 		if !ok {
-			errs = append(errs, fmt.Sprintf("%d day(s) of records of share %s, which is gone, dropped", len(days), name))
+			errs = append(errs, fmt.Sprintf("%d record(s) of share %s, which is gone, dropped", len(rs), name))
 			continue
 		}
-		dir := s.auditDir(sh)
-		if dir == "" {
-			errs = append(errs, fmt.Sprintf("share %s: its pool is not mounted, records dropped", name))
-			continue
-		}
-		if err := os.MkdirAll(dir, 0o700); err != nil {
+		if err := s.auditAppend(sh, rs); err != nil {
 			errs = append(errs, err.Error())
-			continue
-		}
-		for day, lines := range days {
-			f, err := os.OpenFile(filepath.Join(dir, day+".jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
-			if err != nil {
-				errs = append(errs, err.Error())
-				continue
-			}
-			if _, err := f.Write(lines); err != nil {
-				errs = append(errs, err.Error())
-			}
-			f.Close()
 		}
 	}
 	if len(errs) > 0 {
@@ -444,27 +692,118 @@ func (s *Server) auditStore(st *State, b []byte) error {
 	return nil
 }
 
-// auditPrune removes the day files older than auditKeepDays.
-func (s *Server) auditPrune(st *State, t time.Time) {
-	limit := t.UTC().AddDate(0, 0, -auditKeepDays).Format("2006-01-02")
+// auditKeep is how many days the records are kept; 0 = never deleted.
+func auditKeep(st *State) int {
+	if st.AuditKeepDays == nil {
+		return auditKeepDefault
+	}
+	return *st.AuditKeepDays
+}
+
+// auditRoots are the directories that hold the records, one per mounted pool with a share.
+func (s *Server) auditRoots(st *State) []string {
+	var roots []string
 	for _, sh := range st.Shares {
-		dir := s.auditDir(sh)
-		if dir == "" {
-			continue
+		if dir := s.auditDir(sh); dir != "" && !slices.Contains(roots, filepath.Dir(dir)) {
+			roots = append(roots, filepath.Dir(dir))
 		}
-		ents, err := os.ReadDir(dir)
-		if err != nil {
-			continue
+	}
+	return roots
+}
+
+// auditPrune removes the day files older than the setting says (auditKeep), also those of
+// shares that are gone.
+func (s *Server) auditPrune(st *State, t time.Time) {
+	keep := auditKeep(st)
+	if keep <= 0 {
+		return
+	}
+	limit := t.UTC().AddDate(0, 0, -keep).Format("2006-01-02")
+	n := 0
+	s.auditFiles(st, func(path, day string, size int64) {
+		if day < limit && os.Remove(path) == nil {
+			n++
 		}
-		for _, e := range ents {
-			day, ok := strings.CutSuffix(e.Name(), ".jsonl")
-			if ok && len(day) == 10 && day < limit {
-				if err := os.Remove(filepath.Join(dir, e.Name())); err == nil {
-					s.Log.Printf("audit: %s: %s removed (older than %d days)", sh.Name, day, auditKeepDays)
+	})
+	if n > 0 {
+		s.Log.Printf("audit: %d day file(s) from before %s removed (kept %d days)", n, limit, keep)
+	}
+}
+
+// auditFiles calls f for every day file of records.
+func (s *Server) auditFiles(st *State, f func(path, day string, size int64)) {
+	for _, root := range s.auditRoots(st) {
+		shares, _ := os.ReadDir(root)
+		for _, d := range shares {
+			if !d.IsDir() {
+				continue
+			}
+			ents, _ := os.ReadDir(filepath.Join(root, d.Name()))
+			for _, e := range ents {
+				day, ok := strings.CutSuffix(e.Name(), ".jsonl")
+				if !ok || len(day) != 10 {
+					continue
+				}
+				if fi, err := e.Info(); err == nil {
+					f(filepath.Join(root, d.Name(), e.Name()), day, fi.Size())
 				}
 			}
 		}
 	}
+}
+
+// AuditSettings is GET /v1/audit/settings: how long the records are kept (keep_days, 0 = never
+// deleted) and what is there (bytes: the day files of all shares; oldest: the first day).
+type AuditSettings struct {
+	KeepDays    int    `json:"keep_days"`
+	DefaultDays int    `json:"default_days"`
+	Bytes       int64  `json:"bytes"`
+	Days        int    `json:"days"` // day files
+	Oldest      string `json:"oldest,omitempty"`
+}
+
+func (s *Server) auditSettings(st *State) AuditSettings {
+	a := AuditSettings{KeepDays: auditKeep(st), DefaultDays: auditKeepDefault}
+	s.auditFiles(st, func(_, day string, size int64) {
+		a.Bytes += size
+		a.Days++
+		if a.Oldest == "" || day < a.Oldest {
+			a.Oldest = day
+		}
+	})
+	return a
+}
+
+func (s *Server) getAuditSettings(r *http.Request) (any, error) {
+	s.mu.Lock()
+	st := s.st.Clone()
+	s.mu.Unlock()
+	return s.auditSettings(st), nil
+}
+
+// putAuditSettings: {"keep_days": N}, 0 = never deleted. A shorter time takes effect at the
+// next 04:10 UTC (auditTick), not at once: a slip can be put right until then.
+func (s *Server) putAuditSettings(r *http.Request) (any, error) {
+	var req struct {
+		KeepDays *int `json:"keep_days"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if req.KeepDays == nil || *req.KeepDays < 0 || *req.KeepDays > auditKeepMax {
+		return nil, bad("keep_days: 0 (never deleted) or 1 to %d", auditKeepMax)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.st.Clone()
+	if auditKeep(st) != *req.KeepDays {
+		st.AuditKeepDays = req.KeepDays
+		if _, err := s.commit(st); err != nil {
+			return nil, err
+		}
+		s.Log.Printf("audit: records are kept %d days (0 = never deleted), set by %q", *req.KeepDays, r.Header.Get("X-Keel-User"))
+	}
+	return s.auditSettings(st), nil
 }
 
 // AuditQuery is GET /v1/audit's answer.

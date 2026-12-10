@@ -211,7 +211,7 @@ const words = {
   "nas.audit": "Access records",
   "nas.auditof": "Access records of {0}",
   "nas.audit.on": "Record who opens, changes, renames and deletes files (access records)",
-  "nas.audit.note": "Records are kept on the share's storage for 365 days. Only looking at a folder is not recorded; opening the same file again within a minute counts once.",
+  "nas.audit.note": "Records are kept on the share's storage (how long is set in the access records' window). Only looking at a folder is not recorded; opening the same file again within a minute counts once.",
   "nas.audit.badge": "recorded",
   "nas.audit.off": "Access records are off for this share: turn them on with Edit. Older records are still shown.",
   "nas.audit.from": "From",
@@ -234,6 +234,15 @@ const words = {
   "nas.audit.a.delete": "Deleted",
   "nas.audit.a.mkdir": "New folder",
   "nas.audit.a.denied": "Refused",
+  "nas.audit.a.acl": "Permissions changed",
+  "nas.audit.keep": "Keep the records of all shares for",
+  "nas.audit.keep.y": "{0} year(s)",
+  "nas.audit.keep.d": "{0} days",
+  "nas.audit.keep.never": "ever (never deleted)",
+  "nas.audit.keep.save": "Save",
+  "nas.audit.keep.shorterq": "Keep the records for {0} only? Everything before {1} is deleted for good, at the next 04:10 UTC. This is for all shares.",
+  "nas.audit.keep.use": "The records of all shares take {0} ({1} day files, the first from {2}).",
+  "nas.audit.keep.none": "No records yet.",
   "nas.audit.utc": "Dates are UTC days; times are shown in this browser's time zone.",
   "nas.sharenote": "Every share needs a user and a password: Windows refuses shares that are open to everybody.",
   "nas.sharesneed": "A share needs a storage and a user first.",
@@ -920,7 +929,7 @@ const words = {
   "nas.audit": "访问记录",
   "nas.auditof": "{0} 的访问记录",
   "nas.audit.on": "记录谁打开、修改、改名、删除了哪些文件（访问记录）",
-  "nas.audit.note": "记录保存在这个共享所在的存储上，保留 365 天。只是浏览文件夹不记录；一分钟内重复打开同一个文件只记一次。",
+  "nas.audit.note": "记录保存在这个共享所在的存储上（保留多久在访问记录的窗口里设）。只是浏览文件夹不记录；一分钟内重复打开同一个文件只记一次。",
   "nas.audit.badge": "记录中",
   "nas.audit.off": "这个共享没有开访问记录：在「编辑」里打开。以前的记录仍然显示。",
   "nas.audit.from": "从",
@@ -943,6 +952,15 @@ const words = {
   "nas.audit.a.delete": "删除",
   "nas.audit.a.mkdir": "新建文件夹",
   "nas.audit.a.denied": "被拒绝",
+  "nas.audit.a.acl": "改权限",
+  "nas.audit.keep": "所有共享的记录保留",
+  "nas.audit.keep.y": "{0} 年",
+  "nas.audit.keep.d": "{0} 天",
+  "nas.audit.keep.never": "永久（不删）",
+  "nas.audit.keep.save": "保存",
+  "nas.audit.keep.shorterq": "只保留 {0}？{1} 以前的记录会在下一个 04:10（UTC）被永久删除。对所有共享生效。",
+  "nas.audit.keep.use": "所有共享的记录共占 {0}（{1} 个日文件，最早 {2}）。",
+  "nas.audit.keep.none": "还没有记录。",
   "nas.audit.utc": "日期按 UTC 计；时间按这个浏览器的时区显示。",
   "nas.sharenote": "每个共享都要用户名和密码：Windows 不接受对所有人开放的共享。",
   "nas.sharesneed": "建共享之前先要有一个存储和一个用户。",
@@ -1629,7 +1647,7 @@ const words = {
   "nas.audit": "アクセス記録",
   "nas.auditof": "{0} のアクセス記録",
   "nas.audit.on": "誰がどのファイルを開いた・変更した・名前変更した・削除したかを記録する（アクセス記録）",
-  "nas.audit.note": "記録はこの共有のストレージに 365 日保存されます。フォルダーを見ただけでは記録しません。1 分以内に同じファイルを開き直しても 1 回と数えます。",
+  "nas.audit.note": "記録はこの共有のストレージに保存されます（保存期間はアクセス記録の画面で設定）。フォルダーを見ただけでは記録しません。1 分以内に同じファイルを開き直しても 1 回と数えます。",
   "nas.audit.badge": "記録中",
   "nas.audit.off": "この共有はアクセス記録がオフです（「編集」でオン）。以前の記録は表示されます。",
   "nas.audit.from": "開始",
@@ -1652,6 +1670,15 @@ const words = {
   "nas.audit.a.delete": "削除",
   "nas.audit.a.mkdir": "フォルダー作成",
   "nas.audit.a.denied": "拒否",
+  "nas.audit.a.acl": "権限の変更",
+  "nas.audit.keep": "すべての共有の記録の保存期間",
+  "nas.audit.keep.y": "{0} 年",
+  "nas.audit.keep.d": "{0} 日",
+  "nas.audit.keep.never": "無期限（削除しない）",
+  "nas.audit.keep.save": "保存",
+  "nas.audit.keep.shorterq": "保存期間を {0} にしますか？{1} より前の記録は次の 04:10（UTC）に完全に削除されます。すべての共有が対象です。",
+  "nas.audit.keep.use": "すべての共有の記録は {0} です（日ごとのファイル {1} 個、最初は {2}）。",
+  "nas.audit.keep.none": "記録はまだありません。",
   "nas.audit.utc": "日付は UTC の日、時刻はこのブラウザーのタイムゾーンで表示します。",
   "nas.sharenote": "共有にはユーザー名とパスワードが必要です。Windows は誰でも開ける共有を拒否します。",
   "nas.sharesneed": "共有を作る前に、ストレージとユーザーが必要です。",
@@ -2835,7 +2862,7 @@ function AuditView({ share, users, onClose }) {
   };
   useEffect(() => { load(f); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const acts = ["read", "write", "create", "rename", "delete", "mkdir", "denied", "connect"];
+  const acts = ["read", "write", "create", "rename", "delete", "mkdir", "acl", "denied", "connect"];
   const who = (users || []).map((u) => u.name).filter((n) => n && !n.startsWith("@")).sort();
   const rows = (res && res.records) || [];
   return html`<${Dialog} title=${t("nas.auditof", share.name)} onClose=${onClose} wide=${true}><div class="stack">
@@ -2857,7 +2884,34 @@ function AuditView({ share, users, onClose }) {
         <td class="mono small">${r.path || "/"}${r.to ? " → " + r.to : ""}${r.detail ? html`<div class="muted">${r.detail}</div>` : null}</td></tr>`)}</tbody></table></div>`}
     ${res && res.truncated && html`<p class="muted small">${t("nas.audit.more", rows.length)}</p>`}
     <p class="muted small">${t("nas.audit.utc")}</p>
+    <${AuditKeep} />
   </div><//>`;
+}
+
+// AuditKeep: how long the access records are kept (one setting for all shares, docs/15) and how
+// much there is. An older keelNAS has no such setting (404): nothing is shown.
+function AuditKeep() {
+  const [a, setA] = useState(null);
+  const [days, setDays] = useState(null);
+  useEffect(() => { api("GET", NB + "/audit/settings").then((r) => { setA(r); setDays(r.keep_days); }).catch(() => {}); }, []);
+  if (!a) return null;
+  const name = (d) => d === 0 ? t("nas.audit.keep.never") : d % 365 === 0 ? t("nas.audit.keep.y", d / 365) : t("nas.audit.keep.d", d);
+  const choices = [365, 730, 1095, 1825, 2555, 3650, 0];
+  if (!choices.includes(a.keep_days)) choices.unshift(a.keep_days);
+  const save = async () => {
+    const shorter = days !== 0 && (a.keep_days === 0 || days < a.keep_days);
+    const cut = isoDay(new Date(Date.now() - days * 864e5));
+    if (shorter && a.oldest && a.oldest < cut && !await ask(t("nas.audit.keep.shorterq", name(days), cut))) return;
+    try { const r = await api("PUT", NB + "/audit/settings", { keep_days: days }); setA(r); setDays(r.keep_days); toast(t("nas.saved")); } catch (e) { fail(e); }
+  };
+  const mib = a.bytes / 1048576;
+  const size = mib >= 1024 ? (mib / 1024).toFixed(1) + " GiB" : mib >= 0.1 ? mib.toFixed(1) + " MiB" : Math.ceil(a.bytes / 1024) + " KiB";
+  return html`<div class="row wrap">
+    <label>${t("nas.audit.keep")}${" "}<select value=${String(days)} onChange=${(e) => setDays(Number(e.target.value))}>
+      ${choices.map((d) => html`<option value=${String(d)}>${name(d)}</option>`)}</select></label>
+    <button type="button" class="btn" disabled=${days === a.keep_days} onClick=${save}>${t("nas.audit.keep.save")}</button>
+    <span class="muted small">${a.days > 0 ? t("nas.audit.keep.use", size, a.days, a.oldest) : t("nas.audit.keep.none")}</span>
+  </div>`;
 }
 
 // Keep: how many automatic snapshots stay (0 = none of that kind).

@@ -414,7 +414,11 @@ func (s *Server) postFolder(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	return folderView(req.Name, s.getACLs([]string{path})[0], *sh), nil
+	lines := s.getACLs([]string{path})[0]
+	if own {
+		s.auditNote(*sh, r, req.Name, aclSummary(lines))
+	}
+	return folderView(req.Name, lines, *sh), nil
 }
 
 // putFolder sets a folder's list: {"rw","ro"}, or {"inherit": true} = like the share again.
@@ -442,7 +446,9 @@ func (s *Server) putFolder(r *http.Request) (any, error) {
 		return nil, err
 	}
 	s.Log.Printf("share %s: folder %q: inherit %v, rw %v, ro %v (job %s)", sh.Name, name, req.Inherit, req.RW, req.RO, j.ID)
-	return map[string]any{"folder": folderView(name, s.getACLs([]string{filepath.Join(root, name)})[0], *sh), "job": j}, nil
+	lines := s.getACLs([]string{filepath.Join(root, name)})[0]
+	s.auditNote(*sh, r, name, aclSummary(lines))
+	return map[string]any{"folder": folderView(name, lines, *sh), "job": j}, nil
 }
 
 // deleteFolder removes an empty folder.

@@ -59,6 +59,20 @@ func TestParseAuditLine(t *testing.T) {
 			&AuditRecord{Time: "2026-11-18T00:31:16Z", User: "bob", IP: "192.0.2.6", Share: "docs", Act: "mkdir", Path: "新しいフォルダー"}},
 		{line("Nov 18 00:31:17", "carol|192.0.2.7|docs|unlinkat|fail (Permission denied)|/shares/docs/b.txt"),
 			&AuditRecord{Time: "2026-11-18T00:31:17Z", User: "carol", IP: "192.0.2.7", Share: "docs", Act: "denied", Path: "b.txt", Detail: "delete: Permission denied"}},
+		// a new folder: Samba makes it under a temporary name and renames it (docs/15)
+		{line("Nov 18 00:31:21", "bob|192.0.2.6|docs|mkdirat|ok|/shares/docs/a/.::TMPNAME:D:2626%4633288472302461200:新しいフォルダー"),
+			&AuditRecord{Time: "2026-11-18T00:31:21Z", User: "bob", IP: "192.0.2.6", Share: "docs", Act: "mkdir", Path: "a/新しいフォルダー"}},
+		{line("Nov 18 00:31:21", "bob|192.0.2.6|docs|renameat|ok|/shares/docs/a/.::TMPNAME:D:2626%4633288472302461200:新しいフォルダー|/shares/docs/a/新しいフォルダー"), nil},
+		{line("Nov 18 00:31:21", "carol|192.0.2.7|docs|mkdirat|fail (Permission denied)|.::TMPNAME:D:1%2:x"),
+			&AuditRecord{Time: "2026-11-18T00:31:21Z", User: "carol", IP: "192.0.2.7", Share: "docs", Act: "denied", Path: "x", Detail: "mkdir: Permission denied"}},
+		// the permissions of a file or folder set (Windows' security tab)
+		{line("Nov 18 00:31:22", "kanri|192.0.2.8|docs|fset_nt_acl|ok|/shares/docs/経理 []"),
+			&AuditRecord{Time: "2026-11-18T00:31:22Z", User: "kanri", IP: "192.0.2.8", Share: "docs", Act: "acl", Path: "経理"}},
+		{line("Nov 18 00:31:22", "kanri|192.0.2.8|docs|fset_nt_acl|ok|/shares/docs/a [b]/c [O:S-1-5-21-1-2-3-1000D:AI(A;OICI;0x1301bf;;;S-1-5-21-1-2-3-1001)]"),
+			&AuditRecord{Time: "2026-11-18T00:31:22Z", User: "kanri", IP: "192.0.2.8", Share: "docs", Act: "acl", Path: "a [b]/c"}},
+		// somebody who may not: the open to change them is refused (as a real Samba 4.22 logs it)
+		{line("Nov 18 00:31:22", "bob|192.0.2.6|docs|create_file|fail (Operation not supported)|0xc0000|file|open|/shares/docs/経理/a.txt"),
+			&AuditRecord{Time: "2026-11-18T00:31:22Z", User: "bob", IP: "192.0.2.6", Share: "docs", Act: "denied", Path: "経理/a.txt", Detail: "permissions: not allowed"}},
 		// connecting to the share
 		{line("Nov 18 00:31:18", "alice|192.0.2.5|docs|connect|ok|docs"),
 			&AuditRecord{Time: "2026-11-18T00:31:18Z", User: "alice", IP: "192.0.2.5", Share: "docs", Act: "connect"}},
@@ -121,7 +135,7 @@ func TestSmbConfigAudit(t *testing.T) {
 	got := SmbConfig(st, map[string]string{"docs": "/shares/docs", "plain": "/shares/plain"}, nil)
 	for _, want := range []string{
 		"[docs]\n  path = /shares/docs\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = full_audit shadow_copy2 zfsacl\n  full_audit:prefix = %u|%I|%S\n",
-		"  full_audit:success = connect create_file renameat unlinkat mkdirat\n",
+		"  full_audit:success = connect create_file renameat unlinkat mkdirat fset_nt_acl\n",
 		"  full_audit:facility = LOCAL5\n  full_audit:priority = INFO\n",
 		"[plain]\n  path = /shares/plain\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n",
 	} {
