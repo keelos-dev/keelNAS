@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"keelnas/internal/lanname"
 )
 
 // The network (docs/04 section 11; user 2026-10-03: "需要加一个网络配置的tab", "因为我们走内部网络
@@ -273,10 +275,14 @@ type NetworkView struct {
 	Gateway  string   `json:"gateway"`        // the default route now
 	DNS      []string `json:"dns"`            // resolv.conf now
 	Hostname string   `json:"hostname"`
+	// Names: the names set (lannames.go); NameStatus: each as it is on the LAN now
+	Names      []string             `json:"names"`
+	NameStatus []lanname.NameStatus `json:"name_status"`
 }
 
 func (s *Server) getNetwork(r *http.Request) (any, error) {
-	v := NetworkView{Settings: Network{Mode: "dhcp"}, DNS: []string{}, Hostname: s.hostname()}
+	v := NetworkView{Settings: Network{Mode: "dhcp"}, DNS: []string{}, Hostname: s.hostname(), Names: []string{}, NameStatus: s.names.Status()}
+	v.Names = append(v.Names, s.State().Names...)
 	if n := s.State().Network; n != nil {
 		v.Settings = *n
 	}

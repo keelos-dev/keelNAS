@@ -104,6 +104,8 @@ type State struct {
 	// storage page); one not in it follows AutoSnapOn's default
 	AutoSnap map[string]bool `json:"auto_snapshot,omitempty"`
 	Network  *Network        `json:"network,omitempty"` // the LAN NIC (network.go); nil = DHCP
+	// Names: the names answered on the LAN (lannames.go, docs/11); none = no name is answered
+	Names []string `json:"names,omitempty"`
 	// Directory: connected to keelAuth, its users and groups (directory.go); nil = not connected
 	Directory *Directory `json:"directory,omitempty"`
 	// Backups: the systems whose backups keelNAS fetches (backuppull.go, docs/08)
@@ -192,6 +194,7 @@ func (s *State) Clone() *State {
 	c.LUNs = slices.Clone(s.LUNs)
 	c.KeelVols = slices.Clone(s.KeelVols)
 	c.Datasets = slices.Clone(s.Datasets)
+	c.Names = slices.Clone(s.Names)
 	c.AutoSnap = maps.Clone(s.AutoSnap)
 	c.Shares = make([]Share, len(s.Shares))
 	for i, sh := range s.Shares {
@@ -243,9 +246,12 @@ func (s *State) User(name string) *User {
 	return nil
 }
 
+// Share finds a share by its name in any case: Windows cannot tell Scan from scan (docs/12),
+// so there are never two that differ only in case, and the API finds a share however the name
+// is typed; the name as it was given is Share.Name.
 func (s *State) Share(name string) *Share {
 	for i := range s.Shares {
-		if s.Shares[i].Name == name {
+		if strings.EqualFold(s.Shares[i].Name, name) {
 			return &s.Shares[i]
 		}
 	}
@@ -302,8 +308,21 @@ var syncNameRE = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*$`)
 // ValidSyncName: the name of a user synced from keelAuth (local users keep ValidName).
 func ValidSyncName(n string) bool { return len(n) <= 32 && syncNameRE.MatchString(n) }
 
-// reservedShares are section names Samba treats specially.
-var reservedShares = []string{"global", "homes", "printers", "print"}
+// reservedShares are section names Samba treats specially, and Windows' own administrative
+// shares; in lower case.
+var reservedShares = []string{"global", "homes", "printers", "print", "print$", "ipc$", "admin$"}
+
+// shareNameRE: a share's name may have upper case and end in $ (docs/12): Windows shows a share
+// as it is spelled and does not list one that ends in $ (a hidden share).
+var shareNameRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}\$?$`)
+
+// ValidShareName: letters, digits, - and _, a letter first, at most 32, then maybe a $; not one
+// of the reserved names in any case. (Pools, datasets, users and LUNs keep ValidName.)
+func ValidShareName(n string) bool {
+	return shareNameRE.MatchString(n) && !slices.Contains(reservedShares, strings.ToLower(n))
+}
+
+const shareNameRule = "letters, digits, - and _, a letter first, at most 32, and maybe a $ at the end"
 
 // LoadState reads state.json; a missing file is an empty state with a new key.
 // created reports that the file did not exist (or had no key) and must be written.

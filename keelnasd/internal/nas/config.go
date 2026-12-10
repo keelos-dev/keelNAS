@@ -14,7 +14,10 @@ const generatedHeader = "# Written by keelnasd from /var/db/keelnas/state.json. 
 func SharePath(name string) string { return SharesRoot + "/" + name }
 
 // LegacyDataset is the dataset the old form of a new share {"name","pool"} makes: <pool>/shares/<name>.
-func LegacyDataset(pool, name string) string { return pool + "/shares/" + name }
+// A dataset's name is lower case and has no $ (ZFS does not take one): Folder01$ is in <pool>/shares/folder01.
+func LegacyDataset(pool, name string) string {
+	return pool + "/shares/" + strings.ToLower(strings.TrimSuffix(name, "$"))
+}
 
 func LUNDataset(l LUN) string { return l.Pool + "/luns/" + l.Name }
 
@@ -76,6 +79,9 @@ func SmbConfig(st *State, paths map[string]string, guests map[string][]string) s
 		// a folder somebody may not enter is not in his listing (docs/07; Windows calls it
 		// access-based enumeration)
 		b.WriteString("  hide unreadable = yes\n")
+		// and a share somebody may not use is not in his list of the server's shares
+		// (docs/13): Samba checks "valid users" for it
+		b.WriteString("  access based share enum = yes\n")
 		if sh.Audit {
 			b.WriteString("  vfs objects = full_audit shadow_copy2 zfsacl\n")
 			b.WriteString(auditSmb)

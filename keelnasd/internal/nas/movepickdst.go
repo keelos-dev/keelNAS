@@ -1085,7 +1085,7 @@ func (s *Server) pickPlanFor(ctx context.Context, t *MoveTask, req pickReq) (*pi
 		}
 	} else {
 		pl.NewShare = true
-		if !ValidName(pl.Share) || slices.Contains(reservedShares, pl.Share) {
+		if !ValidShareName(pl.Share) {
 			prob("share", pl.Share, "pick.sharename", strconv.Quote(pl.Share))
 		}
 		pl.Pool = req.Pool

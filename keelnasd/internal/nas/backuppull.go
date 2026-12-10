@@ -1,6 +1,7 @@
 package nas
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -48,6 +49,8 @@ type BackupSource struct {
 	Pool   string `json:"pool"`
 	Hour   int    `json:"hour"` // UTC
 	Paused bool   `json:"paused,omitempty"`
+	Stream string `json:"stream,omitempty"`  // "tar": a source without ZFS (backuptar.go); "" = zfs
+	MaxGiB int    `json:"max_gib,omitempty"` // tar: the largest stream taken (0: DefaultBackupMaxGiB)
 }
 
 // BackupKeep: on keelNAS, the newest Daily days and the first snapshot of each of the last
@@ -198,8 +201,8 @@ func bkGetInfo(ctx context.Context, src BackupSource) (*bkInfo, error) {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&in); err != nil {
 		return nil, fmt.Errorf("info: %v", err)
 	}
-	if in.Stream != "zfs" {
-		return nil, fmt.Errorf("the source sends %q backups: keelNAS takes zfs only", in.Stream)
+	if in.Stream != "zfs" && in.Stream != "tar" {
+		return nil, fmt.Errorf("the source sends %q backups: this keelNAS takes zfs and tar", in.Stream)
 	}
 	return &in, nil
 }
@@ -390,6 +393,12 @@ func (s *Server) bkFetch(ctx context.Context, src BackupSource, keep BackupKeep)
 	if len(in.Snapshots) == 0 {
 		return "", 0, errors.New("the source has no daily snapshot yet")
 	}
+	if want := cmp.Or(src.Stream, "zfs"); in.Stream != want {
+		return "", 0, fmt.Errorf("the source now sends %s backups, this copy was begun as %s: remove the source here and add it again", in.Stream, want)
+	}
+	if in.Stream == "tar" {
+		return s.bkFetchTar(ctx, src, in, moved, keep)
+	}
 	to := in.Snapshots[len(in.Snapshots)-1].Name
 	ds := src.Pool + "/" + BackupDS + "/" + src.Name
 	have := s.bkSnaps(ds)
@@ -429,7 +438,13 @@ func (s *Server) bkFetch(ctx context.Context, src BackupSource, keep BackupKeep)
 	if err := bkRecv(ctx, cr, args...); err != nil {
 		return "", cr.n, err
 	}
-	// tell the source (its overview shows the last fetch)
+	s.bkFinish(ctx, src, ds, to, keep)
+	return to, cr.n, nil
+}
+
+// bkFinish: after a good fetch the source is told (its overview shows the last fetch) and the
+// copy's old snapshots go by keelNAS's rules.
+func (s *Server) bkFinish(ctx context.Context, src BackupSource, ds, to string, keep BackupKeep) {
 	if r, err := bkRequest(ctx, src, "POST", "/backup/v1/done", strings.NewReader(`{"to":"`+to+`"}`)); err == nil {
 		r.Body.Close()
 	} else {
@@ -440,7 +455,6 @@ func (s *Server) bkFetch(ctx context.Context, src BackupSource, keep BackupKeep)
 			s.Log.Printf("backup %s: prune %s: %v", src.Name, n, err)
 		}
 	}
-	return to, cr.n, nil
 }
 
 // bkStart fetches one source in the background (once at a time per source).
@@ -580,7 +594,7 @@ func (s *Server) getBackups(r *http.Request) (any, error) {
 	if lost == nil {
 		lost = []string{}
 	}
-	return map[string]any{"sources": out, "keep": st.backupKeep(), "key_set": kerr == nil, "key_lost": lost, "default_hour": DefaultBackupHour}, nil
+	return map[string]any{"sources": out, "keep": st.backupKeep(), "key_set": kerr == nil, "key_lost": lost, "default_hour": DefaultBackupHour, "default_max_gib": DefaultBackupMaxGiB}, nil
 }
 
 // bkLostBases: the <pool>/keelbackup datasets there are while this keelNAS has no backup key
@@ -637,6 +651,9 @@ func (s *Server) postBackup(r *http.Request) (any, error) {
 		return nil, &apiError{http.StatusBadGateway, "the source does not answer as it should: " + err.Error()}
 	}
 	src.Kind, src.Label = in.Kind, in.Name
+	if in.Stream != "zfs" {
+		src.Stream = in.Stream
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ns := s.st.Clone()
@@ -662,15 +679,19 @@ func (s *Server) postBackup(r *http.Request) (any, error) {
 	return map[string]any{"name": name, "kind": src.Kind, "label": src.Label}, nil
 }
 
-// PUT /v1/backups/{name} {"hour", "paused", "token"}
+// PUT /v1/backups/{name} {"hour", "paused", "token", "max_gib"}
 func (s *Server) putBackup(r *http.Request) (any, error) {
 	var req struct {
 		Hour   *int    `json:"hour"`
 		Paused *bool   `json:"paused"`
 		Token  *string `json:"token"`
+		MaxGiB *int    `json:"max_gib"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
+	}
+	if req.MaxGiB != nil && (*req.MaxGiB < 1 || *req.MaxGiB > 100000) {
+		return nil, bad("max_gib: 1 to 100000")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -687,6 +708,9 @@ func (s *Server) putBackup(r *http.Request) (any, error) {
 	}
 	if req.Paused != nil {
 		src.Paused = *req.Paused
+	}
+	if req.MaxGiB != nil {
+		src.MaxGiB = *req.MaxGiB
 	}
 	if req.Token != nil {
 		host, port, sec, pin, err := ParsePullToken(*req.Token)

@@ -136,15 +136,16 @@ func TestShareForeignDataset(t *testing.T) {
 		t.Errorf("unmounted: %v", o)
 	}
 	for body, want := range map[string]int{
-		`{"dataset":"tank/home","pool":"tank","rw":["alice"]}`: 400, // both forms
-		`{"dataset":"tank/home","rw":[]}`:                      400, // nobody
-		`{"dataset":"tank/home","rw":["alice"],"owner":"bob"}`: 400, // no owner field any more
-		`{"dataset":"tank/home","name":"Home","rw":["alice"]}`: 400,
-		`{"dataset":"nope/home","rw":["alice"]}`:               404,
-		`{"dataset":"tank/nope","rw":["alice"]}`:               404,
-		`{"dataset":"tank/old","rw":["alice"]}`:                409, // not mounted
-		`{"dataset":"tank","rw":["alice"]}`:                    409, // root's
-		`{"dataset":"tank/home","rw":["alice"]}`:               409, // uid 1001's
+		`{"dataset":"tank/home","pool":"tank","rw":["alice"]}`:  400, // both forms
+		`{"dataset":"tank/home","rw":[]}`:                       400, // nobody
+		`{"dataset":"tank/home","rw":["alice"],"owner":"bob"}`:  400, // no owner field any more
+		`{"dataset":"tank/home","name":"1home","rw":["alice"]}`: 400,
+		`{"dataset":"tank/home","name":"IPC$","rw":["alice"]}`:  400,
+		`{"dataset":"nope/home","rw":["alice"]}`:                404,
+		`{"dataset":"tank/nope","rw":["alice"]}`:                404,
+		`{"dataset":"tank/old","rw":["alice"]}`:                 409, // not mounted
+		`{"dataset":"tank","rw":["alice"]}`:                     409, // root's
+		`{"dataset":"tank/home","rw":["alice"]}`:                409, // uid 1001's
 	} {
 		if c, m := call("POST", "/v1/shares", body); c != want {
 			t.Errorf("POST /v1/shares %s: %d (want %d) %v", body, c, want, m)
@@ -176,7 +177,7 @@ func TestShareForeignDataset(t *testing.T) {
 			t.Errorf("sharing changed something: %s", line)
 		}
 	}
-	if want := "[home]\n  path = " + home + "\n  valid users = alice bob\n  read only = no\n  hide unreadable = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n"; !strings.Contains(conf(), want) || strings.Contains(conf(), "force user") {
+	if want := "[home]\n  path = " + home + "\n  valid users = alice bob\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n"; !strings.Contains(conf(), want) || strings.Contains(conf(), "force user") {
 		t.Errorf("smb4.conf lacks %q:\n%s", want, conf())
 	}
 	if c, _ := call("POST", "/v1/shares", `{"dataset":"tank/home","name":"again","rw":["alice"]}`); c != 409 {
@@ -216,7 +217,7 @@ func TestShareForeignDataset(t *testing.T) {
 	if c != 200 || m["dataset"] != "tank/shares/files" || m["ours"] != true || m["path"] != "/shares/files" {
 		t.Fatalf("old form: %d %v", c, m)
 	}
-	if !strings.Contains(conf(), "[files]\n  path = /shares/files\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n") {
+	if !strings.Contains(conf(), "[files]\n  path = /shares/files\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n") {
 		t.Errorf("ours keeps today's config:\n%s", conf())
 	}
 	if c, _ := call("DELETE", "/v1/shares/files?purge=1", ""); c != 200 || !fk.Ran("zfs destroy -r tank/shares/files") || s.State().Ours("tank/shares/files") {

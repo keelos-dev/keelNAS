@@ -561,10 +561,10 @@ func (s *Server) movePlanFor(ctx context.Context, req moveReq) (*movePlan, error
 		}
 		seenT[target] = true
 		if it.Share != "" {
-			if st.Share(it.Share) != nil || seenS[it.Share] {
+			if st.Share(it.Share) != nil || seenS[strings.ToLower(it.Share)] {
 				prob("share", d.Name, "share.exists", it.Share)
 			}
-			seenS[it.Share] = true
+			seenS[strings.ToLower(it.Share)] = true
 			for _, sh := range in.Shares {
 				if sh.Name == d.Share {
 					sh.Name, sh.Dataset, sh.Pool, sh.Owner = it.Share, target, "", ""

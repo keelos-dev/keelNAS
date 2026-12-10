@@ -120,10 +120,10 @@ func TestSmbConfigAudit(t *testing.T) {
 	}}
 	got := SmbConfig(st, map[string]string{"docs": "/shares/docs", "plain": "/shares/plain"}, nil)
 	for _, want := range []string{
-		"[docs]\n  path = /shares/docs\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  vfs objects = full_audit shadow_copy2 zfsacl\n  full_audit:prefix = %u|%I|%S\n",
+		"[docs]\n  path = /shares/docs\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = full_audit shadow_copy2 zfsacl\n  full_audit:prefix = %u|%I|%S\n",
 		"  full_audit:success = connect create_file renameat unlinkat mkdirat\n",
 		"  full_audit:facility = LOCAL5\n  full_audit:priority = INFO\n",
-		"[plain]\n  path = /shares/plain\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  vfs objects = shadow_copy2 zfsacl\n",
+		"[plain]\n  path = /shares/plain\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("smb4.conf lacks %q:\n%s", want, got)

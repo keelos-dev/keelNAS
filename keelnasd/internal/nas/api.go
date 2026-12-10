@@ -109,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("PUT /v1/backups/{name}", s.wrap(s.putBackup))
 	m.HandleFunc("DELETE /v1/backups/{name}", s.wrap(s.deleteBackup))
 	m.HandleFunc("POST /v1/backups/{name}/fetch", s.wrap(s.postBackupFetch))
+	m.HandleFunc("GET /v1/backups/{name}/download", s.getBackupDownload)
 	m.HandleFunc("GET /v1/backups/archive-audit", s.wrap(s.getArchiveAudit))
 	m.HandleFunc("GET /v1/backups/{name}/archive", s.wrap(s.getArchiveSearch))
 	m.HandleFunc("GET /v1/backups/{name}/archive/msg/{id}", s.wrap(s.getArchiveMsg))
@@ -196,6 +197,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /v1/alerts", s.wrap(s.getAlerts))
 	m.HandleFunc("GET /v1/network", s.wrap(s.getNetwork))
 	m.HandleFunc("PUT /v1/network", s.wrap(s.putNetwork))
+	m.HandleFunc("PUT /v1/network/names", s.wrap(s.putNames))
 	m.HandleFunc("POST /v1/restore", s.wrap(s.postRestore))
 	m.HandleFunc("GET /v1/state/export", s.wrap(s.getStateExport))
 	m.HandleFunc("POST /v1/state/import", s.wrap(s.postStateImport))
@@ -827,7 +829,7 @@ func (s *Server) getShares(r *http.Request) (any, error) {
 
 func (s *Server) shareItem(name string) ShareInfo {
 	for _, x := range s.shareInfos(s.st) {
-		if x.Name == name {
+		if strings.EqualFold(x.Name, name) {
 			return x
 		}
 	}
@@ -899,8 +901,8 @@ func (s *Server) postShare(r *http.Request) (any, error) {
 	if req.Dataset != "" && req.Name == "" {
 		req.Name = req.Dataset[strings.LastIndexByte(req.Dataset, '/')+1:]
 	}
-	if !ValidName(req.Name) || slices.Contains(reservedShares, req.Name) {
-		return nil, bad("bad share name %q: lower-case letters, digits, - and _, a letter first, at most 32", req.Name)
+	if !ValidShareName(req.Name) {
+		return nil, bad("bad share name %q: %s", req.Name, shareNameRule)
 	}
 	req.RW, req.RO = dedup(req.RW), dedup(req.RO)
 	s.mu.Lock()
@@ -972,6 +974,7 @@ func (s *Server) postShare(r *http.Request) (any, error) {
 func (s *Server) putShare(r *http.Request) (any, error) {
 	name := r.PathValue("name")
 	var req struct {
+		Name         *string   `json:"name"` // a new name (docs/12); left out: as it is
 		RW           []string  `json:"rw"`
 		RO           []string  `json:"ro"`
 		Managers     *[]string `json:"managers"`      // left out: as they are
@@ -989,6 +992,16 @@ func (s *Server) putShare(r *http.Request) (any, error) {
 		return nil, notFound("no share %s", name)
 	}
 	before := *sh
+	name = sh.Name // as it is spelled, however the path spelled it
+	if req.Name != nil && *req.Name != sh.Name {
+		if !ValidShareName(*req.Name) {
+			return nil, bad("bad share name %q: %s", *req.Name, shareNameRule)
+		}
+		if o := st.Share(*req.Name); o != nil && o != sh {
+			return nil, conflict("share %s exists", o.Name)
+		}
+		sh.Name = *req.Name
+	}
 	rw, ro := dedup(req.RW), dedup(req.RO)
 	mg := sh.Managers
 	if req.Managers != nil {
@@ -1016,8 +1029,22 @@ func (s *Server) putShare(r *http.Request) (any, error) {
 			return nil, conflict("the files of %s are being changed (job %s): try again when that is done", sh.Dataset, j.ID)
 		}
 	}
+	// a new name: the access records kept so far go with the share (audit.go), and the records
+	// Samba wrote under the old name in the last minute are still taken (auditStore)
+	if sh.Name != before.Name {
+		if err := s.auditRename(before, *sh); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := s.commit(st); err != nil {
+		if sh.Name != before.Name {
+			s.auditRename(*sh, before)
+		}
 		return nil, err
+	}
+	if sh.Name != before.Name {
+		s.Log.Printf("share %s is now %s", before.Name, sh.Name)
+		name = sh.Name
 	}
 	// the files that inherited the old lists get the new ones (docs/07); folders with a list
 	// of their own only take the new managers
@@ -1069,7 +1096,7 @@ func (s *Server) deleteShare(r *http.Request) (any, error) {
 			below = append(below, n)
 		}
 	}
-	st.Shares = slices.DeleteFunc(st.Shares, func(x Share) bool { return x.Name == name })
+	st.Shares = slices.DeleteFunc(st.Shares, func(x Share) bool { return x.Name == old.Name })
 	if _, err := s.commit(st); err != nil {
 		return nil, err
 	}

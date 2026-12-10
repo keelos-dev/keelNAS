@@ -97,6 +97,7 @@ const words = {
   "nas.alert.scrub_errors": "The last check of {0} found errors that could not be repaired.",
   "nas.alert.apply_failed": "keelNAS could not apply its settings: {0}",
   "nas.alert.snapshot_failed": "A snapshot of {0} failed.",
+  "nas.alert.name_conflict": "Another machine on the LAN answers the name {0}.",
   "nas.snaps": "Snapshots",
   "nas.snapsof": "Snapshots of {0}",
   "nas.snapnow": "Take one now",
@@ -240,6 +241,8 @@ const words = {
   "nas.size": "Size",
   "nas.lunname": "Name",
   "nas.namehint": "lower-case letters, digits, - and _; starts with a letter; up to 32 characters (e.g. lun0, backup-1)",
+  "nas.sharenamehint": "letters, digits, - and _; starts with a letter; up to 32 characters. Upper and lower case are shown as typed (Scan and scan are the same share). A $ at the end hides the share from Windows' list (e.g. Private$).",
+  "nas.sharerename": "Computers that use the share by its old name must connect again under the new one (changing only upper and lower case needs nothing). The files and the access records stay.",
   "nas.addlun": "Make the LUN",
   "nas.dellunq": "Remove the LUN {0}? Its data stays on the storage.",
   "nas.mem": "memory {0} free of {1}, cache {2}",
@@ -352,7 +355,7 @@ const words = {
   "nas.ar.nosubject": "(no subject)",
   "nas.ar.copy": "From the copy",
   "nas.ar.eml": "Download (.eml)",
-  "nas.bk.what": "keelNAS fetches the daily backups of other keel systems (keelMail, keelAuth …) every night with their read-only pull token and keeps them here, encrypted, by its own rules. Whoever breaks into such a system cannot delete them here.",
+  "nas.bk.what": "keelNAS fetches the daily backups of other systems (keelMail, keelAuth, others that offer a pull token) every night with their read-only pull token and keeps them here, encrypted, by its own rules. Whoever breaks into such a system cannot delete them here.",
   "nas.bk.add": "Add a source",
   "nas.bk.addgo": "Check and add",
   "nas.bk.added": "{0} added: the first fetch is at its hour (or “Fetch now”)",
@@ -399,6 +402,13 @@ const words = {
   "nas.bk.key": "Backup encryption key",
   "nas.bk.keynote": "Keep it somewhere safe (a password manager, on paper). If this keelNAS's system disk is lost, the copies can only be opened with it.",
   "nas.bk.old": "This keelNAS is too old to fetch backups: upgrade it.",
+  "nas.bk.max": "Largest copy to take (GiB)",
+  "nas.bk.maxhint": "This source sends its files whole every time. A copy larger than this is not kept and the fetch fails: it keeps a source gone wrong from filling the storage.",
+  "nas.bk.download": "Download",
+  "nas.bk.dltitle": "Download a copy of {0}",
+  "nas.bk.dlsnap": "Copy",
+  "nas.bk.dlnote": "One .tar file with the source's files as they were in that copy. It is not encrypted: keep it somewhere safe.",
+  "nas.bk.dlold": "This keelOS cannot pass a download through: upgrade keelOS.",
   "nas.tab.hardware": "Hardware",
   "nas.hw.what": "Every disk of this keelNAS with what SMART says now: health, temperature, power-on time, reallocated and pending sectors (wear and media errors on NVMe). The health mark opens everything the disk reports about itself. Read from the disks when the page opens and every minute while it is open; a sleeping disk is left asleep and shows the daily check's values.",
   "nas.hw.old": "This keelNAS is too old for the hardware page: upgrade it (overview, upgrade) to a version from 2026-10-14 or later.",
@@ -424,6 +434,17 @@ const words = {
   "nas.net.title": "keelNAS on the LAN",
   "nas.net.note": "The new setting takes effect a few seconds after saving. Computers that use the shares by the old address must use the new one.",
   "nas.net.saved": "Saved; keelNAS takes the new address in a few seconds.",
+  "nas.names": "Names on the LAN",
+  "nas.names.info": "Computers on the LAN find keelNAS under these names (\\\\NAME\\share) without a DNS server. A keelNAS that replaces an old file server can answer the old server\\'s name, so paths written into scanners, shortcuts and scripts keep working.",
+  "nas.names.none": "keelNAS answers no name: computers reach it by its address.",
+  "nas.names.ok": "answering",
+  "nas.names.checking": "checking",
+  "nas.names.taken": "{0} has this name; keelNAS answers it once that machine is off the LAN",
+  "nas.names.both": "{0} answers this name too",
+  "nas.names.title": "Names on the LAN",
+  "nas.names.label": "Names",
+  "nas.names.hint": "Separated by commas. Up to 15 letters, digits and hyphens each; upper and lower case are the same. Empty: no name.",
+  "nas.names.saved": "Saved; keelNAS checks that nobody else has the names and then answers them.",
   "nas.hw.health": "Health",
   "nas.hw.h.tip": "everything this disk reports about itself (SMART, error log)",
   "nas.hw.realloc": "Reallocated/pending",
@@ -698,7 +719,7 @@ const words = {
   "nas.mv.msg.pick.unknown": "The source's snapshot has no {0}.",
   "nas.mv.msg.pick.counting": "The other keelNAS is still counting the sizes: start when every ticked folder has its size.",
   "nas.mv.msg.pick.sharebad": "Share {0}: {1}",
-  "nas.mv.msg.pick.sharename": "Bad share name {0}: lower-case letters, digits, - and _, a letter first, at most 32.",
+  "nas.mv.msg.pick.sharename": "Bad share name {0}: letters, digits, - and _, a letter first, at most 32, and maybe a $ at the end.",
   "nas.mv.msg.pick.nopool": "No storage {0} here for the new share.",
   "nas.mv.msg.pick.dsexists": "Dataset {0} is here already: give the share another name.",
   "nas.mv.msg.pick.noowner": "Choose the user here who gets the files whose owner is not a user here.",
@@ -785,6 +806,7 @@ const words = {
   "nas.alert.scrub_errors": "上一次检查 {0} 时发现了修不好的错误。",
   "nas.alert.apply_failed": "keelNAS 没能把设置落实：{0}",
   "nas.alert.snapshot_failed": "{0} 的快照没打成。",
+  "nas.alert.name_conflict": "局域网上有另一台机器也在应答名字 {0}。",
   "nas.snaps": "快照",
   "nas.snapsof": "{0} 的快照",
   "nas.snapnow": "现在打一个",
@@ -928,6 +950,8 @@ const words = {
   "nas.size": "大小",
   "nas.lunname": "名字",
   "nas.namehint": "小写字母、数字、- 和 _，以字母开头，最多 32 个字符（例如 lun0、backup-1）",
+  "nas.sharenamehint": "字母、数字、- 和 _，以字母开头，最多 32 个字符。大小写照输入的显示（Scan 和 scan 是同一个共享）。末尾加 $ 的共享不出现在 Windows 的共享列表里（例如 Private$）。",
+  "nas.sharerename": "按旧名字使用这个共享的电脑要用新名字重新连接（只改大小写不用）。文件和访问记录都保留。",
   "nas.addlun": "建立 LUN",
   "nas.dellunq": "去掉 LUN {0}？数据留在存储上。",
   "nas.mem": "内存空闲 {0} / {1}，缓存 {2}",
@@ -1040,7 +1064,7 @@ const words = {
   "nas.ar.nosubject": "（无主题）",
   "nas.ar.copy": "来自备份",
   "nas.ar.eml": "下载（.eml）",
-  "nas.bk.what": "keelNAS 每晚用其他 keel 系统（keelMail、keelAuth…）的只读取回令牌取它们每天的备份，加密存在这里，按自己的规则保留。有人攻进那些系统也删不掉这里的。",
+  "nas.bk.what": "keelNAS 每晚用其他系统（keelMail、keelAuth，以及别的提供取回令牌的系统）的只读取回令牌取它们每天的备份，加密存在这里，按自己的规则保留。有人攻进那些系统也删不掉这里的。",
   "nas.bk.add": "添加源",
   "nas.bk.addgo": "检查并添加",
   "nas.bk.added": "已添加 {0}：到点第一次取（或点“现在取”）",
@@ -1087,6 +1111,13 @@ const words = {
   "nas.bk.key": "备份加密钥匙",
   "nas.bk.keynote": "存到安全的地方（密码管理器、纸上）。这台 keelNAS 的系统盘丢了，备份只能用它打开。",
   "nas.bk.old": "这台 keelNAS 太旧，不能取备份：请升级。",
+  "nas.bk.max": "一份最大多少（GiB）",
+  "nas.bk.maxhint": "这个源每次送来全部文件。一份超过这个大小就不留、这次取回算失败：源出了问题时不会把存储写满。",
+  "nas.bk.download": "下载",
+  "nas.bk.dltitle": "下载 {0} 的一份副本",
+  "nas.bk.dlsnap": "哪一份",
+  "nas.bk.dlnote": "一个 .tar 文件，里面是那一份里源的全部文件。它没有加密：请放在安全的地方。",
+  "nas.bk.dlold": "这台 keelOS 还不能转发下载：请升级 keelOS。",
   "nas.tab.hardware": "硬件",
   "nas.hw.what": "这台 keelNAS 的每块盘和 SMART 现在的读数：健康、温度、通电时间、重映射和待映射扇区（NVMe 是寿命和介质错误）。点健康一格看这块盘报告的全部内容。打开页面时从盘上读，打开期间每分钟读一次；休眠的盘不唤醒，显示每日巡检时的值。",
   "nas.hw.old": "这台 keelNAS 太旧，没有硬件页：升级到 2026-10-14 以后的版本（概览里升级）。",
@@ -1112,6 +1143,17 @@ const words = {
   "nas.net.title": "keelNAS 的局域网设置",
   "nas.net.note": "保存几秒后生效。用旧地址访问共享的电脑需要改用新地址。",
   "nas.net.saved": "已保存，keelNAS 几秒后换成新地址。",
+  "nas.names": "局域网上的名字",
+  "nas.names.info": "局域网里的电脑不用 DNS 服务器，按这些名字就能找到 keelNAS（\\\\名字\\共享）。用 keelNAS 换掉老文件服务器时，让它应答老服务器的名字，写在复合机、快捷方式、脚本里的路径就都不用改。",
+  "nas.names.none": "keelNAS 不应答任何名字：电脑按地址访问它。",
+  "nas.names.ok": "应答中",
+  "nas.names.checking": "检查中",
+  "nas.names.taken": "{0} 占着这个名字；那台机器离开局域网后 keelNAS 自动接手",
+  "nas.names.both": "{0} 也在应答这个名字",
+  "nas.names.title": "局域网上的名字",
+  "nas.names.label": "名字",
+  "nas.names.hint": "用逗号隔开。每个最多 15 个字母、数字、连字符，不分大小写。留空：不应答名字。",
+  "nas.names.saved": "已保存；keelNAS 先确认没有别的机器在用这些名字，然后开始应答。",
   "nas.hw.health": "健康",
   "nas.hw.h.tip": "点开看这块盘自己报告的全部信息（SMART、错误日志）",
   "nas.hw.realloc": "重映射/待映射",
@@ -1386,7 +1428,7 @@ const words = {
   "nas.mv.msg.pick.unknown": "源的快照里没有 {0}。",
   "nas.mv.msg.pick.counting": "另一台 keelNAS 还在统计大小：勾的文件夹都有了大小才能开始。",
   "nas.mv.msg.pick.sharebad": "共享 {0}：{1}",
-  "nas.mv.msg.pick.sharename": "共享名 {0} 不对：小写字母、数字、- 和 _，字母开头，最多 32 个。",
+  "nas.mv.msg.pick.sharename": "共享名 {0} 不对：字母、数字、- 和 _，字母开头，最多 32 个，末尾可以有一个 $。",
   "nas.mv.msg.pick.nopool": "这里没有给新共享用的存储 {0}。",
   "nas.mv.msg.pick.dsexists": "这里已经有数据集 {0}：给共享换个名字。",
   "nas.mv.msg.pick.noowner": "选一个这里的用户：属主在这里没有的文件归他。",
@@ -1473,6 +1515,7 @@ const words = {
   "nas.alert.scrub_errors": "{0} の前回の検査で修復できないエラーが見つかりました。",
   "nas.alert.apply_failed": "keelNAS が設定を反映できませんでした：{0}",
   "nas.alert.snapshot_failed": "{0} のスナップショットに失敗しました。",
+  "nas.alert.name_conflict": "LAN 上の別の機器も名前 {0} に応答しています。",
   "nas.snaps": "スナップショット",
   "nas.snapsof": "{0} のスナップショット",
   "nas.snapnow": "今すぐ作成",
@@ -1616,6 +1659,8 @@ const words = {
   "nas.size": "サイズ",
   "nas.lunname": "名前",
   "nas.namehint": "英小文字・数字・- と _、先頭は英字、32 文字まで（例：lun0、backup-1）",
+  "nas.sharenamehint": "英数字・- と _、先頭は英字、32 文字まで。大文字と小文字は入力どおりに表示されます（Scan と scan は同じ共有）。末尾に $ を付けると Windows の共有一覧に表示されません（例：Private$）。",
+  "nas.sharerename": "古い名前でこの共有を使っているコンピューターは、新しい名前で接続し直してください（大文字・小文字だけの変更なら不要）。ファイルとアクセス記録は残ります。",
   "nas.addlun": "LUN を作成",
   "nas.dellunq": "LUN {0} を外しますか？データはストレージに残ります。",
   "nas.mem": "メモリ空き {0} / {1}、キャッシュ {2}",
@@ -1728,7 +1773,7 @@ const words = {
   "nas.ar.nosubject": "（件名なし）",
   "nas.ar.copy": "取得元のコピー",
   "nas.ar.eml": "ダウンロード（.eml）",
-  "nas.bk.what": "keelNAS は他の keel システム（keelMail、keelAuth など）の毎日のバックアップを、読み取り専用の取得キーで毎晩取りに行き、ここに暗号化して自分のルールで保管します。それらのシステムに侵入されても、ここのデータは消せません。",
+  "nas.bk.what": "keelNAS は他のシステム（keelMail、keelAuth、ほかに取得キーを出せるもの）の毎日のバックアップを、読み取り専用の取得キーで毎晩取りに行き、ここに暗号化して自分のルールで保管します。それらのシステムに侵入されても、ここのデータは消せません。",
   "nas.bk.add": "取得元を追加",
   "nas.bk.addgo": "確認して追加",
   "nas.bk.added": "{0} を追加しました：指定時刻に初回取得します（または「今すぐ取得」）",
@@ -1775,6 +1820,13 @@ const words = {
   "nas.bk.key": "バックアップの暗号化鍵",
   "nas.bk.keynote": "安全な場所（パスワード管理ツール、紙）に保管してください。この keelNAS のシステムディスクを失った場合、コピーはこの鍵でしか開けません。",
   "nas.bk.old": "この keelNAS は古いためバックアップを取得できません：アップグレードしてください。",
+  "nas.bk.max": "1 回分の上限（GiB）",
+  "nas.bk.maxhint": "この取得元は毎回すべてのファイルを送ります。これより大きい場合は保存せず、取得は失敗になります（取得元の異常でストレージが一杯になるのを防ぎます）。",
+  "nas.bk.download": "ダウンロード",
+  "nas.bk.dltitle": "{0} のバックアップをダウンロード",
+  "nas.bk.dlsnap": "どの回",
+  "nas.bk.dlnote": "その回の取得元のファイルをまとめた .tar ファイルです。暗号化されていません。安全な場所に保管してください。",
+  "nas.bk.dlold": "この keelOS はダウンロードを中継できません：keelOS をアップグレードしてください。",
   "nas.tab.hardware": "ハードウェア",
   "nas.hw.what": "この keelNAS の各ディスクと SMART の現在の値：状態、温度、通電時間、代替処理済み／保留セクタ（NVMe は寿命とメディアエラー）。状態の欄を押すとディスクが報告する内容を全部見られます。ページを開いたときにディスクから読み、開いている間は毎分読み直します。スリープ中のディスクは起こさず、日次点検時の値を表示します。",
   "nas.hw.old": "この keelNAS は古く、ハードウェアページがありません。2026-10-14 以降の版に更新してください（概要から）。",
@@ -1800,6 +1852,17 @@ const words = {
   "nas.net.title": "keelNAS の LAN 設定",
   "nas.net.note": "保存の数秒後に反映されます。旧アドレスで共有を使っているコンピューターは新しいアドレスに変更してください。",
   "nas.net.saved": "保存しました。keelNAS は数秒後に新しいアドレスになります。",
+  "nas.names": "LAN 上の名前",
+  "nas.names.info": "LAN 内のコンピューターは DNS サーバーなしで、この名前で keelNAS を見つけられます（\\\\名前\\共有）。古いファイルサーバーを keelNAS に置き換えるとき、古いサーバーの名前に応答させれば、複合機・ショートカット・スクリプトに書かれたパスをそのまま使えます。",
+  "nas.names.none": "keelNAS はどの名前にも応答しません。コンピューターはアドレスで接続します。",
+  "nas.names.ok": "応答中",
+  "nas.names.checking": "確認中",
+  "nas.names.taken": "{0} がこの名前を使っています。その機器が LAN からなくなると keelNAS が引き継ぎます",
+  "nas.names.both": "{0} もこの名前に応答しています",
+  "nas.names.title": "LAN 上の名前",
+  "nas.names.label": "名前",
+  "nas.names.hint": "コンマで区切ります。それぞれ英数字とハイフンで 15 文字まで、大文字と小文字は区別しません。空欄：名前に応答しません。",
+  "nas.names.saved": "保存しました。keelNAS はほかの機器がこの名前を使っていないことを確認してから応答を始めます。",
   "nas.hw.health": "状態",
   "nas.hw.h.tip": "このディスクが報告するすべての情報（SMART、エラーログ）を表示",
   "nas.hw.realloc": "代替処理済/保留",
@@ -2074,7 +2137,7 @@ const words = {
   "nas.mv.msg.pick.unknown": "移行元のスナップショットに {0} がありません。",
   "nas.mv.msg.pick.counting": "相手の keelNAS がまだサイズを数えています：選んだフォルダーすべてにサイズが出てから開始してください。",
   "nas.mv.msg.pick.sharebad": "共有 {0}：{1}",
-  "nas.mv.msg.pick.sharename": "共有名 {0} が正しくありません：小文字、数字、- と _、先頭は文字、32 文字まで。",
+  "nas.mv.msg.pick.sharename": "共有名 {0} が正しくありません：英数字、- と _、先頭は英字、32 文字まで、末尾に $ を付けられます。",
   "nas.mv.msg.pick.nopool": "新しい共有のためのストレージ {0} がここにありません。",
   "nas.mv.msg.pick.dsexists": "データセット {0} はここに既にあります：共有に別の名前を付けてください。",
   "nas.mv.msg.pick.noowner": "所有者がここにいないファイルを受け取る、ここのユーザーを選んでください。",
@@ -2102,6 +2165,8 @@ let NB = "/v1/nas/nas1";
 const names = (xs) => (xs && xs.length ? xs.join(", ") : "–");
 const enc = encodeURIComponent;
 const namePattern = "[a-z][a-z0-9_-]{0,31}";
+// a share's name may have upper case and end in $ (a hidden share; keelNAS docs/12)
+const sharePattern = "[A-Za-z][A-Za-z0-9_-]{0,31}\\$?";
 // freeName: the first of base, base1, base2… (or base0, base1… with zero) that taken has not
 const freeName = (base, taken, zero) => {
   const have = new Set((taken || []).map((x) => x.name));
@@ -2642,10 +2707,10 @@ const some = (acc) => split(acc).rw.length + split(acc).ro.length + mgrs(acc).le
 // which an older keelnasd also knows).
 function ShareForm({ share, dataset, shares, users, pools, onClose, onDone }) {
   const [name, setName] = useState(() => {
-    if (share) return "";
-    const have = new Set((shares || []).map((x) => x.name));
+    if (share) return share.name;
+    const have = new Set((shares || []).map((x) => x.name.toLowerCase()));
     const own = dataset && lastSeg(dataset.name);
-    if (own && new RegExp("^" + namePattern + "$").test(own) && !have.has(own)) return own;
+    if (own && new RegExp("^" + sharePattern + "$").test(own) && !have.has(own.toLowerCase())) return own;
     return freeName("files", shares, false); // a free suggestion
   });
   const [pool, setPool] = useState(pools.length ? pools[0].name : "");
@@ -2654,14 +2719,16 @@ function ShareForm({ share, dataset, shares, users, pools, onClose, onDone }) {
   const [audit, setAudit] = useState(!!(share && share.audit));
   const save = async () => {
     const who = { ...split(acc), managers: mgrs(acc), root_managers: rootM && mgrs(acc).length > 0, audit };
-    if (share) await api("PUT", NB + "/shares/" + enc(share.name), who);
+    // a new name is sent only when it was changed (an older keelnasd does not know "name")
+    if (share) await api("PUT", NB + "/shares/" + enc(share.name), name.trim() !== share.name ? { name: name.trim(), ...who } : who);
     else if (dataset) await api("POST", NB + "/shares", { dataset: dataset.name, name: name.trim(), ...who });
     else await api("POST", NB + "/shares", { name: name.trim(), pool, ...who });
     onDone();
   };
   return html`<${FormDialog} title=${share ? t("nas.editshare", share.name) : dataset ? t("nas.ds.sharetitle", dataset.name) : t("nas.newshare")}
       submit=${share ? t("nas.save") : t("nas.addshare")} disabled=${!some(acc)} onSubmit=${save} onClose=${onClose}>
-    ${!share && html`<label>${t("nas.sharename")}<input type="text" required pattern=${namePattern} title=${t("nas.namehint")} value=${name} onInput=${(e) => setName(e.target.value)} /><span class="muted small">${t("nas.namehint")}</span></label>`}
+    <label>${t("nas.sharename")}<input type="text" required pattern=${sharePattern} title=${t("nas.sharenamehint")} value=${name} onInput=${(e) => setName(e.target.value)} /><span class="muted small">${t("nas.sharenamehint")}</span></label>
+    ${share && name.trim() !== share.name && html`<p class="warn small">${t("nas.sharerename")}</p>`}
     ${!share && !dataset && pools.length > 1 && html`<label>${t("nas.storage")}<select value=${pool} onChange=${(e) => setPool(e.target.value)}>
       ${pools.map((p, i) => html`<option value=${p.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
     <${Access} users=${users} value=${acc} onChange=${setAcc} manager=${true} />
@@ -2964,7 +3031,31 @@ function Net({ admin }) {
     ${n.internal ? html`<p class="muted small">${t("nas.net.internal", (n.internal.addresses || []).join(", "))}</p>`
       : html`<p class="warn small">${t("nas.net.nointernal")}</p>`}
     ${edit && html`<${NetForm} st=${st} onClose=${() => setEdit(false)} onDone=${() => { setEdit(false); toast(t("nas.net.saved")); setTimeout(() => setK((x) => x + 1), 4000); }} />`}
+  </div>${n.names && html`<${Names} n=${n} admin=${admin} reload=${() => setK((x) => x + 1)} />`}`;
+}
+
+// Names: the names keelNAS answers on the LAN (keelNAS docs/11; an older keelnasd has no
+// "names" and no card). A name is answered after keelnasd asked the LAN and nobody else had it,
+// which takes a second or two: the card reads again after saving.
+function Names({ n, admin, reload }) {
+  const [edit, setEdit] = useState(false);
+  const st = n.name_status || [];
+  const state = (x) => x.conflict ? html`<span class="warn">${t(x.answering ? "nas.names.both" : "nas.names.taken", x.conflict.address)}</span>`
+    : html`<span class=${"badge" + (x.answering ? " ok" : "")}>${t(x.answering ? "nas.names.ok" : "nas.names.checking")}</span>`;
+  return html`<div class="card"><${Head} title=${t("nas.names")} label=${admin && t("nas.edit")} onNew=${() => setEdit(true)} info=${t("nas.names.info")} />
+    ${st.length === 0 && html`<p class="muted">${t("nas.names.none")}</p>`}
+    ${st.length > 0 && html`<div class="table-wrap"><table class="data plain"><tbody>
+      ${st.map((x) => html`<tr><td class="mono">${"\\\\" + x.name}</td><td>${state(x)}</td></tr>`)}</tbody></table></div>`}
+    ${edit && html`<${NamesForm} names=${n.names} onClose=${() => setEdit(false)} onDone=${() => { setEdit(false); toast(t("nas.names.saved")); setTimeout(reload, 2500); }} />`}
   </div>`;
+}
+
+function NamesForm({ names, onClose, onDone }) {
+  const [v, setV] = useState(names.join(", "));
+  const save = async () => { await api("PUT", NB + "/network/names", { names: v.split(/[\s,]+/).filter(Boolean) }); onDone(); };
+  return html`<${FormDialog} title=${t("nas.names.title")} submit=${t("nas.save")} onSubmit=${save} onClose=${onClose}>
+    <label>${t("nas.names.label")}<input type="text" placeholder="FILESERVER" value=${v} onInput=${(e) => setV(e.target.value)} /><span class="muted small">${t("nas.names.hint")}</span></label>
+  <//>`;
 }
 
 function NetForm({ st, onClose, onDone }) {
@@ -3204,12 +3295,14 @@ function BackupAdd({ pools, defHour, onClose, onDone }) {
   <//>`;
 }
 
-function BackupEdit({ b, onClose, onDone }) {
+function BackupEdit({ b, defMax, onClose, onDone }) {
   const [hour, setHour] = useState(String(b.hour));
   const [tok, setTok] = useState("");
+  const [max, setMax] = useState(String(b.max_gib || defMax));
   const save = async () => {
     const body = { hour: Number(hour) };
     if (tok.trim()) body.token = tok.trim();
+    if (b.stream === "tar" && max !== "" && Number(max) !== (b.max_gib || defMax)) body.max_gib = Number(max);
     await api("PUT", NB + "/backups/" + encodeURIComponent(b.name), body);
     onDone();
   };
@@ -3217,6 +3310,27 @@ function BackupEdit({ b, onClose, onDone }) {
     <label>${t("nas.bk.hour")}<select value=${hour} onChange=${(e) => setHour(e.target.value)}>${Array.from({ length: 24 }, (_, h) => html`<option value=${h}>${hourUTC(h)}</option>`)}</select></label>
     <label>${t("nas.bk.newtoken")}<textarea rows="3" spellcheck="false" class="mono" value=${tok} onInput=${(e) => setTok(e.target.value)}></textarea></label>
     <p class="muted small">${t("nas.bk.newtokenhint")}</p>
+    ${b.stream === "tar" && html`<label>${t("nas.bk.max")}<input type="number" min="1" max="100000" value=${max} onInput=${(e) => setMax(e.target.value)} /></label>
+      <p class="muted small">${t("nas.bk.maxhint")}</p>`}
+  <//>`;
+}
+
+// A copy of a source without ZFS, taken out as one tar (docs/10 §3.5). keel must pass the
+// download through as it comes: an older keel is told so by keelnasd (400).
+function BackupDownload({ b, onClose }) {
+  const [snap, setSnap] = useState(b.snapshots[b.snapshots.length - 1].name);
+  const go = async () => {
+    const q = "backups/" + encodeURIComponent(b.name) + "/download?snap=" + encodeURIComponent(snap);
+    try { await api("GET", NB + "/" + q + "&probe=1"); } catch (e) { throw e.status === 400 ? new Error(t("nas.bk.dlold")) : e; }
+    const a = document.createElement("a");
+    a.href = new URL(q, import.meta.url).href;
+    a.download = "";
+    a.click();
+    onClose();
+  };
+  return html`<${FormDialog} title=${t("nas.bk.dltitle", b.label_now || b.label || b.name)} submit=${t("nas.bk.download")} onSubmit=${go} onClose=${onClose}>
+    <label>${t("nas.bk.dlsnap")}<select value=${snap} onChange=${(e) => setSnap(e.target.value)}>${b.snapshots.slice().reverse().map((x) => html`<option value=${x.name}>${fmtTime(x.time)} · ${x.name}</option>`)}</select></label>
+    <p class="warn small">${t("nas.bk.dlnote")}</p>
   <//>`;
 }
 
@@ -3295,6 +3409,7 @@ function Backups({ admin, tick }) {
         <td class="nowrap">${admin && html`<button class="btn" disabled=${b.running} onClick=${() => fetchNow(b)}>${t("nas.bk.now")}</button>
           <button class="btn" onClick=${() => pause(b)}>${t(b.paused ? "nas.bk.resume" : "nas.bk.pause")}</button>
           ${b.kind === "keelmail" && b.snapshots.length > 0 && html`<button class="btn" onClick=${() => setDlg({ kind: "archive", b })}>${t("nas.ar.open")}</button>`}
+          ${b.stream === "tar" && b.snapshots.length > 0 && html`<button class="btn" onClick=${() => setDlg({ kind: "download", b })}>${t("nas.bk.download")}</button>`}
           <button class="btn" onClick=${() => setDlg({ kind: "edit", b })}>${t("nas.edit")}</button>
           <button class="btn" disabled=${b.running} onClick=${() => del(b)}>${t("nas.bk.delete")}</button>`}</td></tr>`)}</tbody></table></div>`}
     <p class="muted small">${t("nas.bk.keepnow", d.keep.daily, d.keep.monthly)}
@@ -3302,7 +3417,8 @@ function Backups({ admin, tick }) {
     <p class="muted small">${t(d.key_set ? "nas.bk.keyset" : "nas.bk.keynone")}
       ${admin && d.key_set && html` <a href="javascript:void 0" onClick=${showKey}>${t("nas.bk.showkey")}</a>`}</p>
     ${dlg && dlg.kind === "add" && html`<${BackupAdd} pools=${pools} defHour=${d.default_hour} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }} />`}
-    ${dlg && dlg.kind === "edit" && html`<${BackupEdit} b=${dlg.b} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }} />`}
+    ${dlg && dlg.kind === "download" && html`<${BackupDownload} b=${dlg.b} onClose=${() => setDlg(null)} />`}
+    ${dlg && dlg.kind === "edit" && html`<${BackupEdit} b=${dlg.b} defMax=${d.default_max_gib || 50} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }} />`}
     ${dlg && dlg.kind === "archive" && html`<${ArchiveSearch} b=${dlg.b} onClose=${() => setDlg(null)} />`}
     ${dlg && dlg.kind === "keep" && html`<${BackupKeepForm} keep=${d.keep} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }} />`}
     ${dlg && dlg.kind === "keyput" && html`<${BackupKeyPut} onClose=${() => setDlg(null)} onDone=${() => { setDlg(null); reload(); }} />`}
@@ -3676,7 +3792,7 @@ function MoveSelect({ m, pools, onStarted, onAct }) {
     <div class="actions">
       <label>${t("nas.mv.f.into")}<select value=${tgt} onChange=${(e) => { setTgt(e.target.value); setOwner(null); }}>
         <option value="">${t("nas.mv.f.newshare")}</option>${here.shares.map((x) => html`<option value=${x.name}>${x.name}</option>`)}</select></label>
-      ${tgt === "" && html`<label>${t("nas.mv.f.newname")}<input class="mono" style="width:12em" required pattern=${namePattern} title=${t("nas.namehint")} value=${name} onInput=${(e) => setName(e.target.value)} /></label>`}
+      ${tgt === "" && html`<label>${t("nas.mv.f.newname")}<input class="mono" style="width:12em" required pattern=${sharePattern} title=${t("nas.sharenamehint")} value=${name} onInput=${(e) => setName(e.target.value)} /></label>`}
       ${tgt === "" && pools.length > 1 && html`<label>${t("nas.mv.pool")}<select value=${pool} onChange=${(e) => setPool(e.target.value)}>${pools.map((x, i) => html`<option value=${x.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
       <label>${t("nas.mv.f.owner")}<select value=${own} onChange=${(e) => setOwner(e.target.value)}>
         ${own === "" && html`<option value="">${t("nas.mv.f.choose")}</option>`}${here.users.map((u) => html`<option value=${u}>${u}</option>`)}</select></label></div>

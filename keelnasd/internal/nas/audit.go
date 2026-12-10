@@ -156,7 +156,7 @@ func parseAuditLine(line string, now time.Time, roots map[string]string) (AuditR
 	if !okCall && !denied(status) {
 		return AuditRecord{}, false
 	}
-	root := roots[r.Share]
+	root := roots[strings.ToLower(r.Share)] // keyed in lower case: a share's name is found in any case
 	refuse := func(what, p string) (AuditRecord, bool) {
 		r.Act, r.Path, r.Detail = "denied", relPath(p, root), what+": "+strings.TrimSuffix(strings.TrimPrefix(status, "fail ("), ")")
 		return r, true
@@ -268,6 +268,35 @@ func (s *Server) auditDir(sh Share) string {
 	return filepath.Join(mp, copyDir, "audit", sh.Name)
 }
 
+// auditRename moves a share's records to its new name's directory (the share was renamed,
+// docs/12) and remembers the old name for the lines Samba has written under it. The records
+// themselves keep the name the share had when they were written.
+func (s *Server) auditRename(from, to Share) error {
+	s.hmu.Lock()
+	if s.auditWas == nil {
+		s.auditWas = map[string]string{}
+	}
+	delete(s.auditWas, strings.ToLower(to.Name))
+	if !strings.EqualFold(from.Name, to.Name) {
+		s.auditWas[strings.ToLower(from.Name)] = to.Name
+	}
+	s.hmu.Unlock()
+	a, b := s.auditDir(from), s.auditDir(to)
+	if a == "" || a == b {
+		return nil
+	}
+	if _, err := os.Stat(a); err != nil {
+		return nil // no records yet
+	}
+	if _, err := os.Stat(b); err == nil && !strings.EqualFold(from.Name, to.Name) {
+		// records of an earlier share of that name: keep them beside, never mix or lose them
+		if err := os.Rename(b, b+".before-"+s.now().Format("20060102-150405")); err != nil {
+			return err
+		}
+	}
+	return os.Rename(a, b)
+}
+
 // auditOn: some share has audit on.
 func auditOn(st *State) bool {
 	return slices.ContainsFunc(st.Shares, func(sh Share) bool { return sh.Audit })
@@ -338,12 +367,22 @@ func (s *Server) auditStore(st *State, b []byte) error {
 	byName := map[string]Share{}
 	ds := s.datasets()
 	for _, sh := range st.Shares {
-		roots[sh.Name] = SharePath(sh.Name)
+		k := strings.ToLower(sh.Name)
+		// where keelNAS mounts a dataset it made; the name of the share may be another (docs/12)
+		roots[k] = SharePath(sh.Dataset[strings.LastIndexByte(sh.Dataset, '/')+1:])
 		if mp := ds[sh.Dataset].Mountpoint; strings.HasPrefix(mp, "/") {
-			roots[sh.Name] = mp
+			roots[k] = mp
 		}
-		byName[sh.Name] = sh
+		byName[k] = sh
 	}
+	// a share that was renamed a moment ago: Samba's lines of that minute have the old name
+	s.hmu.Lock()
+	for old, now := range s.auditWas {
+		if sh := st.Share(now); sh != nil && byName[old].Name == "" {
+			roots[old], byName[old] = roots[strings.ToLower(sh.Name)], *sh
+		}
+	}
+	s.hmu.Unlock()
 	now := s.now()
 	var recs []AuditRecord
 	sc := bufio.NewScanner(bytes.NewReader(b))
@@ -361,6 +400,10 @@ func (s *Server) auditStore(st *State, b []byte) error {
 	out := map[string]map[string][]byte{}
 	for _, r := range recs {
 		day := r.Time[:10]
+		// under the name as it is spelled now, whatever case the line has it in
+		if sh, ok := byName[strings.ToLower(r.Share)]; ok {
+			r.Share = sh.Name
+		}
 		if out[r.Share] == nil {
 			out[r.Share] = map[string][]byte{}
 		}
@@ -369,7 +412,7 @@ func (s *Server) auditStore(st *State, b []byte) error {
 	}
 	var errs []string
 	for name, days := range out {
-		sh, ok := byName[name]
+		sh, ok := byName[strings.ToLower(name)]
 		if !ok {
 			errs = append(errs, fmt.Sprintf("%d day(s) of records of share %s, which is gone, dropped", len(days), name))
 			continue

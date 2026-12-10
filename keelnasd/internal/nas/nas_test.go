@@ -95,9 +95,9 @@ func TestSmbConfig(t *testing.T) {
 		"map to guest = Never",
 		"passdb backend = tdbsam:/var/db/keelnas/samba/passdb.tdb",
 		"private dir = /var/db/keelnas/samba",
-		"[docs]\n  path = /shares/docs\n  valid users = alice bob\n  read only = no\n  hide unreadable = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n",
+		"[docs]\n  path = /shares/docs\n  valid users = alice bob\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n",
 		// a dataset keelNAS did not make (its owner changed to a user): the same as ours
-		"[home]\n  path = /pools/tank/usr/home\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n",
+		"[home]\n  path = /pools/tank/usr/home\n  valid users = alice\n  read only = no\n  hide unreadable = yes\n  access based share enum = yes\n  vfs objects = shadow_copy2 zfsacl\n  nfs4:mode = special\n  nfs4:acedup = merge\n",
 		// not mounted: off
 		"[gone]\n  # dataset tank/gone is not mounted\n  path = /nonexistent\n  available = no\n[home]",
 	} {

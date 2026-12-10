@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"keelnas/internal/lanname"
 	"keelnas/internal/sys"
 )
 
@@ -51,10 +52,12 @@ type Server struct {
 	hwAt time.Time
 	sdev smartDevs // smartctl's device for each disk (nvme.go)
 
-	scrubs ScrubWatch // the checks as they run and the past ones (scrubperf.go)
-	burn   burnRT     // the burn-ins (burnin.go)
+	scrubs ScrubWatch         // the checks as they run and the past ones (scrubperf.go)
+	names  *lanname.Responder // the names answered on the LAN (lannames.go)
+	burn   burnRT             // the burn-ins (burnin.go)
 
 	auditSeen map[string]time.Time // audit.go: the last minute's records, against repeats (the tick's)
+	auditWas  map[string]string    // audit.go: a renamed share's old name (lower case) -> its name now; under hmu
 
 	hmu          sync.Mutex // the fields below
 	restoredFrom string
@@ -80,6 +83,8 @@ func NewServer(s sys.Sys, statePath, version string, lg *log.Logger) (*Server, e
 	srv := &Server{Sys: s, StatePath: statePath, Version: version, Log: lg, st: st, startTime: time.Now(),
 		smart: map[string]SmartInfo{}, snapFails: map[string]string{}, alertSince: map[string]time.Time{}}
 	srv.scrubs.s = srv
+	srv.names = lanname.New(lg, srv.lanIface)
+	srv.names.SetNames(st.Names)
 	if hr, ok := s.(sys.HeadReader); ok {
 		srv.Heads = hr
 	}
@@ -258,6 +263,7 @@ func (s *Server) applyLocked() []string {
 	}
 
 	// 5. Services: start what is not running, reload what has a new configuration.
+	s.names.SetNames(st.Names) // a restored or handed-over state may bring other names (lannames.go)
 	if err := s.samba(smbChanged); err != nil {
 		fail("smbd: %v", err)
 	}
