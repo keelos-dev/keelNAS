@@ -29,6 +29,12 @@ func main() {
 				os.Exit(1)
 			}
 			return
+		case len(args) > 0 && args[0] == "_access": // what an account may do, as that account (docs/16), started by keelnasd serve
+			if err := nas.AccessChild(os.Stdin, os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, "keelnasd _access:", err)
+				os.Exit(1)
+			}
+			return
 		case len(args) > 0 && args[0] == "version":
 			fmt.Println("keelnasd", version)
 			return

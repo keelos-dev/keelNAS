@@ -235,6 +235,37 @@ const words = {
   "nas.audit.a.mkdir": "New folder",
   "nas.audit.a.denied": "Refused",
   "nas.audit.a.acl": "Permissions changed",
+  "nas.audit.a.access": "Looked at someone's access",
+  "nas.ea": "Effective access",
+  "nas.ea.title": "What one person can reach",
+  "nas.ea.who": "User or group",
+  "nas.ea.pick": "Pick a user or a group",
+  "nas.ea.via": "Through the groups: {0}",
+  "nas.ea.groupnote": "For a group: what its members get at least (each member may get more through other groups or their own name).",
+  "nas.ea.disabled": "This account is disabled: it gets nowhere.",
+  "nas.ea.note": "Read from the permissions on the disks, the way the system decides them when this person connects from Windows. Only folders are shown, never files. Old permissions in previous versions (snapshots) are not counted. Click a folder to open the level below it.",
+  "nas.ea.mixed": "different below",
+  "nas.ea.mixedhint": "Something is set of its own further down: open it to see",
+  "nas.ea.none0": "No folders in it.",
+  "nas.ea.a.rw": "Read and write",
+  "nas.ea.a.ro": "Read only",
+  "nas.ea.a.pass": "Pass through only",
+  "nas.ea.a.none": "No access",
+  "nas.ea.a.deny": "Denied",
+  "nas.ea.w.everyone": "everyone",
+  "nas.ea.w.owner": "the owner",
+  "nas.ea.w.group": "the owning group",
+  "nas.ea.y.deny": "denied to {0}",
+  "nas.ea.y.here": "(set on this folder)",
+  "nas.ea.y.from": "(inherited from {0})",
+  "nas.ea.y.fromroot": "(inherited from the share's root)",
+  "nas.ea.y.inh": "(inherited)",
+  "nas.ea.y.no_entry": "No entry gives it",
+  "nas.ea.y.not_in_share": "Not in this share's list",
+  "nas.ea.y.disabled": "The account is disabled",
+  "nas.ea.y.blocked": "Cannot pass {0}",
+  "nas.ea.y.blockedroot": "Cannot pass the share's root",
+  "nas.ea.y.unknown": "The system refuses it; the permissions do not say why",
   "nas.audit.keep": "Keep the records of all shares for",
   "nas.audit.keep.y": "{0} year(s)",
   "nas.audit.keep.d": "{0} days",
@@ -953,6 +984,37 @@ const words = {
   "nas.audit.a.mkdir": "新建文件夹",
   "nas.audit.a.denied": "被拒绝",
   "nas.audit.a.acl": "改权限",
+  "nas.audit.a.access": "查看了某人的权限",
+  "nas.ea": "实际权限",
+  "nas.ea.title": "看某个人实际能进哪些文件夹",
+  "nas.ea.who": "用户或组",
+  "nas.ea.pick": "选一个用户或组",
+  "nas.ea.via": "通过的组：{0}",
+  "nas.ea.groupnote": "选的是组：显示组里的人至少能做什么（个人还可能通过别的组或自己的名字得到更多）。",
+  "nas.ea.disabled": "这个账号已停用：哪里都进不去。",
+  "nas.ea.note": "按磁盘上的真实权限算，和这个人从 Windows 连上来时系统的判断一样。只列文件夹，不列文件。「以前的版本」（快照）里的旧权限不算在内。点文件夹展开下一层。",
+  "nas.ea.mixed": "下面有不同",
+  "nas.ea.mixedhint": "更下面有单独设的权限，点开看",
+  "nas.ea.none0": "里面没有文件夹。",
+  "nas.ea.a.rw": "读写",
+  "nas.ea.a.ro": "只读",
+  "nas.ea.a.pass": "只能路过",
+  "nas.ea.a.none": "进不去",
+  "nas.ea.a.deny": "被拒绝",
+  "nas.ea.w.everyone": "所有人",
+  "nas.ea.w.owner": "属主",
+  "nas.ea.w.group": "属组",
+  "nas.ea.y.deny": "拒绝 {0}",
+  "nas.ea.y.here": "（直接写在这个文件夹上）",
+  "nas.ea.y.from": "（继承自 {0}）",
+  "nas.ea.y.fromroot": "（继承自共享的根）",
+  "nas.ea.y.inh": "（继承来的）",
+  "nas.ea.y.no_entry": "没有给他的条目",
+  "nas.ea.y.not_in_share": "不在这个共享的名单里",
+  "nas.ea.y.disabled": "账号已停用",
+  "nas.ea.y.blocked": "过不去上面的 {0}",
+  "nas.ea.y.blockedroot": "过不去共享的根",
+  "nas.ea.y.unknown": "系统不让进，权限里看不出原因",
   "nas.audit.keep": "所有共享的记录保留",
   "nas.audit.keep.y": "{0} 年",
   "nas.audit.keep.d": "{0} 天",
@@ -1671,6 +1733,37 @@ const words = {
   "nas.audit.a.mkdir": "フォルダー作成",
   "nas.audit.a.denied": "拒否",
   "nas.audit.a.acl": "権限の変更",
+  "nas.audit.a.access": "他人のアクセス権を表示",
+  "nas.ea": "実際のアクセス権",
+  "nas.ea.title": "ある人が実際に入れるフォルダー",
+  "nas.ea.who": "ユーザーまたはグループ",
+  "nas.ea.pick": "ユーザーかグループを選んでください",
+  "nas.ea.via": "経由するグループ：{0}",
+  "nas.ea.groupnote": "グループの場合：メンバーが少なくともできること（個人は他のグループや自分の名前でさらに権限を持つことがあります）。",
+  "nas.ea.disabled": "このアカウントは無効です。どこにも入れません。",
+  "nas.ea.note": "ディスク上の実際の権限から、この人が Windows から接続したときにシステムが判断するとおりに表示します。フォルダーだけを表示し、ファイルは表示しません。「以前のバージョン」（スナップショット）の古い権限は含みません。フォルダーをクリックすると下の階層を開きます。",
+  "nas.ea.mixed": "下で異なる",
+  "nas.ea.mixedhint": "さらに下に個別の権限があります。開いて確認してください",
+  "nas.ea.none0": "フォルダーはありません。",
+  "nas.ea.a.rw": "読み書き",
+  "nas.ea.a.ro": "読み取りのみ",
+  "nas.ea.a.pass": "通過のみ",
+  "nas.ea.a.none": "アクセス不可",
+  "nas.ea.a.deny": "拒否",
+  "nas.ea.w.everyone": "全員",
+  "nas.ea.w.owner": "所有者",
+  "nas.ea.w.group": "所有グループ",
+  "nas.ea.y.deny": "{0} を拒否",
+  "nas.ea.y.here": "（このフォルダーに直接設定）",
+  "nas.ea.y.from": "（{0} から継承）",
+  "nas.ea.y.fromroot": "（共有のルートから継承）",
+  "nas.ea.y.inh": "（継承）",
+  "nas.ea.y.no_entry": "許可するエントリがありません",
+  "nas.ea.y.not_in_share": "この共有の一覧にありません",
+  "nas.ea.y.disabled": "アカウントが無効です",
+  "nas.ea.y.blocked": "上の {0} を通過できません",
+  "nas.ea.y.blockedroot": "共有のルートを通過できません",
+  "nas.ea.y.unknown": "システムが拒否していますが、権限からは理由がわかりません",
   "nas.audit.keep": "すべての共有の記録の保存期間",
   "nas.audit.keep.y": "{0} 年",
   "nas.audit.keep.d": "{0} 日",
@@ -2862,7 +2955,7 @@ function AuditView({ share, users, onClose }) {
   };
   useEffect(() => { load(f); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const acts = ["read", "write", "create", "rename", "delete", "mkdir", "acl", "denied", "connect"];
+  const acts = ["read", "write", "create", "rename", "delete", "mkdir", "acl", "denied", "connect", "access"];
   const who = (users || []).map((u) => u.name).filter((n) => n && !n.startsWith("@")).sort();
   const rows = (res && res.records) || [];
   return html`<${Dialog} title=${t("nas.auditof", share.name)} onClose=${onClose} wide=${true}><div class="stack">
@@ -2930,6 +3023,65 @@ function Keep({ onClose }) {
   <//>`;
 }
 
+// EffAccess (keelNAS docs/16): pick a user or a group, see per share what it can actually reach,
+// folder by folder, a level read when it is opened. keelnasd asks the system as that account;
+// only folders are shown, never files.
+const eaWho = (w) => w === "everyone@" ? t("nas.ea.w.everyone") : w === "owner@" ? t("nas.ea.w.owner") : w === "group@" ? t("nas.ea.w.group") : w;
+const eaWhy = (e) => {
+  const y = e.why || {};
+  if (y.code === "entry") {
+    const src = !y.inherited ? t("nas.ea.y.here") : y.from === undefined || y.from === null ? t("nas.ea.y.inh") : y.from === "" ? t("nas.ea.y.fromroot") : t("nas.ea.y.from", y.from);
+    return (y.deny ? t("nas.ea.y.deny", eaWho(y.who)) : eaWho(y.who) + " " + t("nas.ea.a." + e.access)) + " " + src;
+  }
+  if (y.code === "blocked") return y.at ? t("nas.ea.y.blocked", y.at) : t("nas.ea.y.blockedroot");
+  return tr("nas.ea.y." + y.code, y.code || "");
+};
+const eaClass = (a) => a === "rw" ? "" : a === "none" || a === "deny" ? (a === "deny" ? "warn" : "muted") : "";
+function EaNode({ share, who, path, entry, depth, root }) {
+  const [open, setOpen] = useState(false);
+  const [kids, setKids] = useState(null);
+  const [self, setSelf] = useState(entry);
+  const load = async () => {
+    try {
+      const r = await api("POST", NB + "/shares/" + enc(share) + "/access", { who, path });
+      setKids(r.children || []);
+      if (root) setSelf(r.self);
+      return r;
+    } catch (e) { fail(e); return null; }
+  };
+  useEffect(() => { if (root) load(); }, [who]);
+  const toggle = async () => { if (!open && !kids) await load(); setOpen(!open); };
+  const e = self;
+  return html`<div>
+    <div style="display:grid;grid-template-columns:minmax(14em,24em) 10em 1fr;gap:.2em .8em;align-items:center;padding:.1em 0">
+      <span style=${"white-space:nowrap;padding-left:" + depth * 1.4 + "em"}><button type="button" class="btn small" style="min-width:2em;margin-right:.4em" onClick=${toggle}>${open ? "▾" : "▸"}</button>${root ? html`<b>${share}</b>` : (entry && entry.name)}</span>
+      ${!e && html`<${Spinner} small=${true} />`}
+      ${e && html`<span class=${eaClass(e.access)} style="white-space:nowrap">${t("nas.ea.a." + e.access)}</span>
+        <span class="muted small">${eaWhy(e)}${e.mixed ? html` <span class="badge" title=${t("nas.ea.mixedhint")}>${t("nas.ea.mixed")}</span>` : null}</span>`}
+    </div>
+    ${open && kids && kids.length === 0 && html`<p class="muted small" style=${"margin:0;padding-left:" + (depth + 1) * 1.4 + "em"}>${t("nas.ea.none0")}</p>`}
+    ${open && kids && kids.map((k) => html`<${EaNode} key=${k.name} share=${share} who=${who} path=${path ? path + "/" + k.name : k.name} entry=${k} depth=${depth + 1} />`)}
+  </div>`;
+}
+function EffAccess({ shares, users, onClose }) {
+  const [who, setWho] = useState("");
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    setInfo(null);
+    if (!who || !shares.length) return;
+    api("POST", NB + "/shares/" + enc(shares[0].name) + "/access", { who, path: "" }).then(setInfo).catch(fail);
+  }, [who]);
+  return html`<${Dialog} title=${t("nas.ea.title")} onClose=${onClose} wide=${true}><div class="stack">
+    <label>${t("nas.ea.who")} <select value=${who} onChange=${(e) => setWho(e.target.value)}>
+      <option value="">${t("nas.ea.pick")}</option>
+      ${users.map((u) => html`<option value=${u.name}>${u.label || u.name}</option>`)}</select></label>
+    ${info && info.kind === "user" && info.via && info.via.length > 0 && html`<p class="small">${t("nas.ea.via", info.via.join(", "))}</p>`}
+    ${info && info.kind === "group" && html`<p class="muted small">${t("nas.ea.groupnote")}</p>`}
+    ${info && info.disabled && html`<p class="warn">${t("nas.ea.disabled")}</p>`}
+    ${who && html`<div class="table-wrap tall">${shares.map((s) => html`<${EaNode} key=${s.name + "\n" + who} share=${s.name} who=${who} path="" depth=${0} root=${true} />`)}</div>`}
+    <p class="muted small">${t("nas.ea.note")}</p></div><//>`;
+}
+
 function Shares({ admin, host, tick }) {
   const [sh, setSh] = useState(null);
   const [users, setUsers] = useState([]);
@@ -2958,7 +3110,9 @@ function Shares({ admin, host, tick }) {
     ${dlg && dlg.kind === "edit" && html`<${ShareForm} share=${dlg.share} users=${users} pools=${pools} onClose=${close} onDone=${load} />`}
     ${dlg && dlg.kind === "snaps" && html`<${Snapshots} share=${dlg.share.name} admin=${admin} onClose=${close} />`}
     ${dlg && dlg.kind === "audit" && html`<${AuditView} share=${dlg.share} users=${users} onClose=${close} />`}
+    ${admin && sh.length > 0 && html`<div class="actions"><button type="button" class="btn" onClick=${() => setDlg({ kind: "access" })}>${t("nas.ea")}</button></div>`}
     ${dlg && dlg.kind === "folders" && html`<${Folders} share=${dlg.share} users=${users} admin=${admin} onClose=${close} />`}
+    ${dlg && dlg.kind === "access" && html`<${EffAccess} shares=${sh} users=${users} onClose=${close} />`}
   </div>`;
 }
 

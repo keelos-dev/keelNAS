@@ -9,9 +9,13 @@
 //   - progress: TEST UNIT READY answers NOT READY, format in progress, with a progress
 //     indication ("Progress: NN% (x/65536) complete"); "Unit is ready" when done
 //   - while it formats the kernel loses the daN periph (its probe gets "format in progress"),
-//     only passN stays; afterwards a rescan does not bring daN back when the disk hangs on an SAS
-//     expander: the expander's phy to the disk (found by the disk's SAS address, never by a bay
-//     guess) is disabled and reset (SMP PHY CONTROL), the disk arrives again with a new daN
+//     only passN stays; afterwards a rescan does not bring daN back (to CAM the disk did not
+//     change, so no periph is attached again): the disk has to go away and come back. On an SAS
+//     expander the expander's phy to the disk (found by the disk's SAS address, never by a bay
+//     guess) is disabled and reset (SMP PHY CONTROL); on an mpr/mps HBA itself the HBA's phys
+//     to the disk (by its SAS address in mprutil/mpsutil, again never by a bay guess) are
+//     disabled in SAS IO Unit page 1 (current values only) and hard reset, then enabled
+//     (HBAPhyOff); the disk arrives again with a new daN. A rescan stays for other controllers
 //   - after the format every block not written since fails to read: the burn-in's write phase
 //     must follow at once
 //
@@ -26,6 +30,7 @@ import (
 	"fmt"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -59,13 +64,16 @@ type State struct {
 	Expander string `json:"expander,omitempty"`
 	Phy      int    `json:"phy,omitempty"`
 	SASAddr  string `json:"sas_addr,omitempty"`
+	// HBA: the mpr/mps controller (mpr0) the disk hangs on directly (no expander), SASAddr then
+	// its SAS address as the HBA reports it
+	HBA string `json:"hba,omitempty"`
 	Prot     int    `json:"prot"` // protection type: 0 none, 1-3
 	// Issued: FORMAT UNIT sent; Ready: the disk said it is ready again; Percent: its progress
 	Issued  time.Time `json:"issued,omitzero"`
 	Ready   time.Time `json:"ready,omitzero"`
 	Percent float64   `json:"percent"`
-	// Via: how the disk came back: "phy" (the expander's link reset), "rescan", "present" (it
-	// never went)
+	// Via: how the disk came back: "phy" (the expander's link reset), "hbaphy" (the HBA's phys
+	// off and on), "rescan", "present" (it never went)
 	Via  string `json:"via,omitempty"`
 	Done bool   `json:"done,omitempty"`
 }
@@ -218,6 +226,104 @@ func FormatCDB(prot int) (cdb string, param []byte) {
 type Host struct {
 	Run   Cmd
 	Sleep func(ctx context.Context, d time.Duration) error
+	// PhyOff takes phys of an mpr/mps HBA (its device, /dev/mpr0) down for a while and up
+	// again; nil: HBAPhyOff
+	PhyOff func(ctx context.Context, dev string, phys []int, d time.Duration) error
+}
+
+// HBADev is one device of mprutil/mpsutil show devices.
+type HBADev struct {
+	Bus, Target int
+	SASAddr     string // 16 hex digits, as mprutil writes it
+	Handle      string // 0009
+}
+
+// ParseHBADevices reads mprutil/mpsutil show devices.
+func ParseHBADevices(out string) []HBADev {
+	var l []HBADev
+	for _, s := range strings.Split(out, "\n") {
+		f := strings.Fields(s)
+		if len(f) < 4 || len(f[2]) != 16 || len(f[3]) != 4 {
+			continue
+		}
+		b, err1 := strconv.Atoi(f[0])
+		t, err2 := strconv.Atoi(f[1])
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		l = append(l, HBADev{Bus: b, Target: t, SASAddr: strings.ToLower(f[2]), Handle: strings.ToLower(f[3])})
+	}
+	return l
+}
+
+// ParseHBAPhys reads the phy table of mprutil/mpsutil show adapter: phy number → the handle of
+// the device on it (phys with nothing attached are left out).
+func ParseHBAPhys(out string) map[int]string {
+	m := map[int]string{}
+	in := false
+	for _, s := range strings.Split(out, "\n") {
+		f := strings.Fields(s)
+		if len(f) > 0 && f[0] == "PhyNum" {
+			in = true
+			continue
+		}
+		if !in || len(f) < 3 || len(f[1]) != 4 || len(f[2]) != 4 {
+			continue
+		}
+		n, err := strconv.Atoi(f[0])
+		if err != nil {
+			continue
+		}
+		if _, err := strconv.ParseUint(f[2], 16, 16); err == nil {
+			m[n] = strings.ToLower(f[2])
+		}
+	}
+	return m
+}
+
+// hbaTool: mprutil or mpsutil and the unit of an HBA's SIM name (mpr0); ok false for others
+func hbaTool(sim string) (tool, unit string, ok bool) {
+	for _, k := range []string{"mpr", "mps"} {
+		if u, found := strings.CutPrefix(sim, k); found && u != "" {
+			if _, err := strconv.Atoi(u); err == nil {
+				return k + "util", u, true
+			}
+		}
+	}
+	return "", "", false
+}
+
+// hbaPhys: the phys of HBA sim that lead to the device with SAS address addr
+func (h Host) hbaPhys(ctx context.Context, sim, addr string) ([]int, error) {
+	tool, unit, _ := hbaTool(sim)
+	out, err := h.Run(ctx, nil, tool, "-u", unit, "show", "devices")
+	if err != nil {
+		return nil, err
+	}
+	handle := ""
+	for _, d := range ParseHBADevices(out) {
+		if d.SASAddr == addr {
+			handle = d.Handle
+		}
+	}
+	if handle == "" {
+		return nil, fmt.Errorf("%s has no device with SAS address %s now: the disk was pulled?", sim, addr)
+	}
+	out, err = h.Run(ctx, nil, tool, "-u", unit, "show", "adapter")
+	if err != nil {
+		return nil, err
+	}
+	var phys []int
+	for n, hd := range ParseHBAPhys(out) {
+		if hd == handle {
+			phys = append(phys, n)
+		}
+	}
+	if len(phys) == 0 {
+		return nil, fmt.Errorf("no phy of %s leads to SAS address %s (handle %s): it hangs on an expander?", sim, addr, handle)
+	}
+	slices.Sort(phys)
+	return phys, nil
 }
 
 func (h Host) sleep(ctx context.Context, d time.Duration) error {
@@ -322,6 +428,20 @@ func (h Host) Prepare(ctx context.Context, disk, serial string) (State, error) {
 			break
 		}
 	}
+	if st.Expander == "" {
+		if tool, unit, ok := hbaTool(d.SIM); ok {
+			// its SAS address on the HBA itself (by bus and target), and a phy leading to it
+			if out, err := h.Run(ctx, nil, tool, "-u", unit, "show", "devices"); err == nil {
+				for _, x := range ParseHBADevices(out) {
+					if x.Bus == 0 && x.Target == d.Target {
+						if _, err := h.hbaPhys(ctx, d.SIM, x.SASAddr); err == nil {
+							st.HBA, st.SASAddr = d.SIM, x.SASAddr
+						}
+					}
+				}
+			}
+		}
+	}
 	return st, nil
 }
 
@@ -421,6 +541,19 @@ func (h Host) Reattach(ctx context.Context, st *State) (string, error) {
 			return "", err
 		}
 		st.Via = "phy"
+	} else if st.HBA != "" {
+		phys, err := h.hbaPhys(ctx, st.HBA, st.SASAddr)
+		if err != nil {
+			return "", err
+		}
+		off := h.PhyOff
+		if off == nil {
+			off = HBAPhyOff
+		}
+		if err := off(ctx, "/dev/"+st.HBA, phys, phyOff); err != nil {
+			return "", fmt.Errorf("%s phys %v off and on: %v", st.HBA, phys, err)
+		}
+		st.Via = "hbaphy"
 	} else {
 		if _, err := h.Run(ctx, nil, "camcontrol", "rescan", st.BTL); err != nil {
 			h.Run(ctx, nil, "camcontrol", "rescan", "all")

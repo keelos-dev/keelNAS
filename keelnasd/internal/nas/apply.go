@@ -68,10 +68,11 @@ type Server struct {
 	lastSmart    time.Time
 	snapFails    map[string]string
 	alertSince   map[string]time.Time
-	seed         *Seed          // the seed found at the start, nil = none
-	seedDisk     string         // its disk, hidden from the API
-	reg          *Registrar     // registration with keel, nil = no seed
-	replaced     []replacedDisk // disks being replaced: their labels go when ZFS lets them go (mirror.go)
+	seed         *Seed                // the seed found at the start, nil = none
+	seedDisk     string               // its disk, hidden from the API
+	reg          *Registrar           // registration with keel, nil = no seed
+	replaced     []replacedDisk       // disks being replaced: their labels go when ZFS lets them go (mirror.go)
+	accessSeen   map[string]time.Time // access.go: who looked at whose access, for folding the records
 }
 
 // NewServer loads (or creates) state.json.
