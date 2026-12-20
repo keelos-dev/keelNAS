@@ -169,12 +169,35 @@ func TestAccessView(t *testing.T) {
 	if v := look("eve", ""); v.Self.Access != AccessNone || v.Self.Why.Code != "not_in_share" || kids(v) != "proj=none 共通=none 経理=none" {
 		t.Errorf("eve: %+v; %s", v.Self, kids(v))
 	}
+	// docs/16 section 7.1: who gets in anywhere. team is in the list of no share, but its only
+	// member is in through all (so it is looked at by the ACLs, not stopped at the list); eve is in nothing
+	who := func() string {
+		t.Helper()
+		c, m := call("GET", "/v1/access/who", "")
+		if c != 200 {
+			t.Fatalf("who: %d %v", c, m)
+		}
+		var l AccessWhoList
+		j, _ := json.Marshal(m)
+		json.Unmarshal(j, &l)
+		return strings.Join(l.In, " ")
+	}
+	if g := who(); g != "@all @team alice bob carol dave scan" {
+		t.Errorf("who gets in: %q", g)
+	}
+	if v := look("@team", ""); v.Self.Why.Code == "not_in_share" {
+		t.Errorf("@team, its members all in: %+v", v.Self)
+	}
 	// 7. disabled in keelAuth: nothing, and it says so; no apply needed
 	s.mu.Lock()
 	s.st.Directory.Users[0].Enabled = false
 	s.mu.Unlock()
 	if v := look("dave", ""); !v.Disabled || v.Self.Access != AccessNone || v.Self.Why.Code != "disabled" {
 		t.Errorf("disabled dave: %+v", v)
+	}
+	// dave left out, and team with him (no enabled member left)
+	if g := who(); g != "@all alice bob carol scan" {
+		t.Errorf("who gets in, dave disabled: %q", g)
 	}
 	// a folder that is not there, a path out of the share, somebody unknown
 	for _, b := range []string{`{"who":"alice","path":"nope"}`, `{"who":"alice","path":"../x"}`, `{"who":"nobody","path":""}`, `{"who":"alice","path":".zfs"}`} {

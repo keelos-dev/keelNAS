@@ -177,6 +177,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("PUT /v1/shares/{name}", s.wrap(s.putShare))
 	m.HandleFunc("DELETE /v1/shares/{name}", s.wrap(s.deleteShare))
 	m.HandleFunc("POST /v1/shares/{name}/access", s.wrap(s.postShareAccess))
+	m.HandleFunc("GET /v1/access/who", s.wrap(s.getAccessWho))
 	m.HandleFunc("GET /v1/shares/{name}/folders", s.wrap(s.getFolders))
 	m.HandleFunc("POST /v1/shares/{name}/folders", s.wrap(s.postFolder))
 	m.HandleFunc("PUT /v1/shares/{name}/folders/{folder}", s.wrap(s.putFolder))

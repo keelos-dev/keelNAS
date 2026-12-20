@@ -240,6 +240,9 @@ const words = {
   "nas.ea.title": "What one person can reach",
   "nas.ea.who": "User or group",
   "nas.ea.pick": "Pick a user or a group",
+  "nas.ea.filter": "Filter: part of the account or the name",
+  "nas.ea.all": "Also those who get into no share",
+  "nas.ea.count": "{0} of {1}",
   "nas.ea.via": "Through the groups: {0}",
   "nas.ea.groupnote": "For a group: what its members get at least (each member may get more through other groups or their own name).",
   "nas.ea.disabled": "This account is disabled: it gets nowhere.",
@@ -989,6 +992,9 @@ const words = {
   "nas.ea.title": "看某个人实际能进哪些文件夹",
   "nas.ea.who": "用户或组",
   "nas.ea.pick": "选一个用户或组",
+  "nas.ea.filter": "筛选：账号或姓名的一部分",
+  "nas.ea.all": "也列出哪个共享都进不去的",
+  "nas.ea.count": "{0} / 共 {1}",
   "nas.ea.via": "通过的组：{0}",
   "nas.ea.groupnote": "选的是组：显示组里的人至少能做什么（个人还可能通过别的组或自己的名字得到更多）。",
   "nas.ea.disabled": "这个账号已停用：哪里都进不去。",
@@ -1738,6 +1744,9 @@ const words = {
   "nas.ea.title": "ある人が実際に入れるフォルダー",
   "nas.ea.who": "ユーザーまたはグループ",
   "nas.ea.pick": "ユーザーかグループを選んでください",
+  "nas.ea.filter": "絞り込み：アカウントか名前の一部",
+  "nas.ea.all": "どの共有にも入れない人も表示",
+  "nas.ea.count": "{0} / 全 {1}",
   "nas.ea.via": "経由するグループ：{0}",
   "nas.ea.groupnote": "グループの場合：メンバーが少なくともできること（個人は他のグループや自分の名前でさらに権限を持つことがあります）。",
   "nas.ea.disabled": "このアカウントは無効です。どこにも入れません。",
@@ -3036,7 +3045,17 @@ const eaWhy = (e) => {
   if (y.code === "blocked") return y.at ? t("nas.ea.y.blocked", y.at) : t("nas.ea.y.blockedroot");
   return tr("nas.ea.y." + y.code, y.code || "");
 };
-const eaClass = (a) => a === "rw" ? "" : a === "none" || a === "deny" ? (a === "deny" ? "warn" : "muted") : "";
+// the result as a coloured tag (docs/16 section 7.3): read-write green, read-only yellow, no
+// access red, denied a darker red, pass through grey; the words stay (colour-blind readers,
+// black-and-white prints). Yellow is a block with dark letters: yellow letters on white are not
+// readable.
+const eaTag = {
+  rw: "background:var(--ok-solid);border-color:var(--ok-solid);color:#fff",
+  ro: "background:#f2c230;border-color:#d9a800;color:#2b2100",
+  none: "background:var(--danger);border-color:var(--danger);color:#fff",
+  deny: "background:#7f1d1d;border-color:#7f1d1d;color:#fff;font-weight:600",
+  pass: "",
+};
 function EaNode({ share, who, path, entry, depth, root }) {
   const [open, setOpen] = useState(false);
   const [kids, setKids] = useState(null);
@@ -3056,7 +3075,7 @@ function EaNode({ share, who, path, entry, depth, root }) {
     <div style="display:grid;grid-template-columns:minmax(14em,24em) 10em 1fr;gap:.2em .8em;align-items:center;padding:.1em 0">
       <span style=${"white-space:nowrap;padding-left:" + depth * 1.4 + "em"}><button type="button" class="btn small" style="min-width:2em;margin-right:.4em" onClick=${toggle}>${open ? "▾" : "▸"}</button>${root ? html`<b>${share}</b>` : (entry && entry.name)}</span>
       ${!e && html`<${Spinner} small=${true} />`}
-      ${e && html`<span class=${eaClass(e.access)} style="white-space:nowrap">${t("nas.ea.a." + e.access)}</span>
+      ${e && html`<span><span class="badge" style=${"white-space:nowrap;font-size:inherit;" + (eaTag[e.access] || "")}>${t("nas.ea.a." + e.access)}</span></span>
         <span class="muted small">${eaWhy(e)}${e.mixed ? html` <span class="badge" title=${t("nas.ea.mixedhint")}>${t("nas.ea.mixed")}</span>` : null}</span>`}
     </div>
     ${open && kids && kids.length === 0 && html`<p class="muted small" style=${"margin:0;padding-left:" + (depth + 1) * 1.4 + "em"}>${t("nas.ea.none0")}</p>`}
@@ -3066,15 +3085,28 @@ function EaNode({ share, who, path, entry, depth, root }) {
 function EffAccess({ shares, users, onClose }) {
   const [who, setWho] = useState("");
   const [info, setInfo] = useState(null);
+  // docs/16 section 7.1: only who gets into some share, unless all is ticked; null = not known
+  // (then everyone is listed)
+  const [inside, setInside] = useState(null);
+  const [all, setAll] = useState(false);
+  const [q, setQ] = useState("");
+  useEffect(() => { api("GET", NB + "/access/who").then((r) => setInside(new Set(r.in || []))).catch(() => setInside(null)); }, []);
+  const ql = q.trim().toLowerCase();
+  const shown = users.filter((u) => u.name === who || ((all || !inside || inside.has(u.name)) &&
+    (!ql || u.name.toLowerCase().includes(ql) || (u.label || "").toLowerCase().includes(ql))));
   useEffect(() => {
     setInfo(null);
     if (!who || !shares.length) return;
     api("POST", NB + "/shares/" + enc(shares[0].name) + "/access", { who, path: "" }).then(setInfo).catch(fail);
   }, [who]);
   return html`<${Dialog} title=${t("nas.ea.title")} onClose=${onClose} wide=${true}><div class="stack">
-    <label>${t("nas.ea.who")} <select value=${who} onChange=${(e) => setWho(e.target.value)}>
-      <option value="">${t("nas.ea.pick")}</option>
-      ${users.map((u) => html`<option value=${u.name}>${u.label || u.name}</option>`)}</select></label>
+    <div style="display:flex;gap:.4em 1em;flex-wrap:wrap;align-items:center">
+      <label>${t("nas.ea.who")} <select value=${who} onChange=${(e) => setWho(e.target.value)}>
+        <option value="">${t("nas.ea.pick")}</option>
+        ${shown.map((u) => html`<option value=${u.name}>${u.label || u.name}</option>`)}</select></label>
+      <input type="search" style="width:16em" placeholder=${t("nas.ea.filter")} value=${q} onInput=${(e) => setQ(e.target.value)} />
+      ${inside && html`<label class="small"><input type="checkbox" checked=${all} onChange=${(e) => setAll(e.target.checked)} /> ${t("nas.ea.all")}</label>`}
+      <span class="muted small">${t("nas.ea.count", shown.length, users.length)}</span></div>
     ${info && info.kind === "user" && info.via && info.via.length > 0 && html`<p class="small">${t("nas.ea.via", info.via.join(", "))}</p>`}
     ${info && info.kind === "group" && html`<p class="muted small">${t("nas.ea.groupnote")}</p>`}
     ${info && info.disabled && html`<p class="warn">${t("nas.ea.disabled")}</p>`}

@@ -133,27 +133,40 @@ type accessWho struct {
 	gids     []int
 	groups   []string // the names of gids
 	disabled bool
+	members  []*accessWho // a group's enabled members
 }
 
 func (s *Server) accessWhoOf(st *State, who string) (*accessWho, error) {
-	who = strings.TrimSpace(who)
-	if who == "" || aclWho(st, who) == "" {
-		return nil, notFound("no user or group %q on this keelNAS", who)
-	}
 	pg, err := s.pwGroups()
 	if err != nil {
 		return nil, err
+	}
+	pu, err := s.pwUsers()
+	if err != nil {
+		return nil, err
+	}
+	return accessWhoIn(st, who, pu, pg)
+}
+
+// accessWhoIn is accessWhoOf on the system's users (pu) and groups (pg) read once. A group's
+// members are filled in (members), for inShare.
+func accessWhoIn(st *State, who string, pu map[string]PwUser, pg map[string]PwGroup) (*accessWho, error) {
+	who = strings.TrimSpace(who)
+	if who == "" || aclWho(st, who) == "" {
+		return nil, notFound("no user or group %q on this keelNAS", who)
 	}
 	if g, ok := strings.CutPrefix(who, "@"); ok {
 		grp, ok := pg[g]
 		if !ok {
 			return nil, notFound("group %s has no system group (apply first)", g)
 		}
-		return &accessWho{name: who, group: true, uid: accessNobody, gids: []int{grp.GID}, groups: []string{g}}, nil
-	}
-	pu, err := s.pwUsers()
-	if err != nil {
-		return nil, err
+		w := &accessWho{name: who, group: true, uid: accessNobody, gids: []int{grp.GID}, groups: []string{g}}
+		for _, m := range grp.Members {
+			if mw, err := accessWhoIn(st, m, pu, pg); err == nil && !mw.disabled {
+				w.members = append(w.members, mw)
+			}
+		}
+		return w, nil
 	}
 	u, ok := pu[who]
 	if !ok {
@@ -209,7 +222,9 @@ func (w *accessWho) via() []string {
 	return out
 }
 
-// inShare: Samba's "valid users" of the share (config.go) lets him in.
+// inShare: Samba's "valid users" of the share (config.go) lets him in. A group is in when it is
+// named there, or when every one of its enabled members is let in (what the members get at
+// least: a group set only on folders further down, its people in through another group).
 func (w *accessWho) inShare(valid []string) bool {
 	if slices.Contains(valid, w.name) {
 		return true
@@ -219,7 +234,69 @@ func (w *accessWho) inShare(valid []string) bool {
 			return true
 		}
 	}
+	if w.group && len(w.members) > 0 {
+		for _, m := range w.members {
+			if !m.inShare(valid) {
+				return false
+			}
+		}
+		return true
+	}
 	return false
+}
+
+// AccessWhoList is the answer of GET /v1/access/who.
+type AccessWhoList struct {
+	// In: the users and groups (@name) that get into at least one share, disabled accounts
+	// left out (docs/16 section 7.1); the page lists these unless asked for all
+	In []string `json:"in"`
+}
+
+// getAccessWho is GET /v1/access/who: who gets into any share at all, by the same rule as
+// POST /v1/shares/{name}/access (the share's list, its managers, the names on its folders).
+func (s *Server) getAccessWho(r *http.Request) (any, error) {
+	st := s.State()
+	pg, err := s.pwGroups()
+	if err != nil {
+		return nil, err
+	}
+	pu, err := s.pwUsers()
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	valids := make([][]string, 0, len(st.Shares))
+	for _, sh := range st.Shares {
+		valids = append(valids, union(union(sh.RW, sh.RO), union(sh.Managers, s.guests[sh.Name])))
+	}
+	s.mu.Unlock()
+	var names []string
+	for _, u := range st.Users {
+		names = append(names, u.Name)
+	}
+	if st.Directory != nil {
+		for _, u := range st.Directory.Users {
+			names = append(names, u.Name)
+		}
+		for _, g := range st.Directory.Groups {
+			names = append(names, "@"+g.Name)
+		}
+	}
+	out := AccessWhoList{In: []string{}}
+	for _, n := range names {
+		w, err := accessWhoIn(st, n, pu, pg)
+		if err != nil || w.disabled || slices.Contains(out.In, n) {
+			continue
+		}
+		for _, v := range valids {
+			if w.inShare(v) {
+				out.In = append(out.In, n)
+				break
+			}
+		}
+	}
+	slices.Sort(out.In)
+	return out, nil
 }
 
 // facl is a path's ACL with its owner and group, as getfacl prints them.
