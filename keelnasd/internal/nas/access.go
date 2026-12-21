@@ -452,10 +452,14 @@ func ownBelow(acl []ace) bool {
 }
 
 // mixedBelow: is anything set of its own in the folders below dir (dir itself not counted)?
-// Reads at most *budget folders; when they run out, true if dir has folders in it at all.
-func (s *Server) mixedBelow(dir string, budget *int) bool {
+// Reads at most *budget folders until end; when either runs out (*budget is then 0), true if
+// dir has folders in it at all.
+func (s *Server) mixedBelow(dir string, budget *int, end time.Time) bool {
 	queue := subdirPaths(dir)
 	for len(queue) > 0 {
+		if time.Now().After(end) {
+			*budget = 0
+		}
 		if *budget <= 0 {
 			return true
 		}
@@ -485,6 +489,8 @@ func subdirPaths(dir string) []string {
 type accessReq struct {
 	Who  string `json:"who"`
 	Path string `json:"path"` // in the share, "/" separated; "" = its root
+	// NoMixed: leave out "different below" (POST .../access/mixed gives it, it can take long)
+	NoMixed bool `json:"no_mixed"`
 }
 
 // postShareAccess is POST /v1/shares/{name}/access {who, path}: what who gets in the folder
@@ -512,19 +518,9 @@ func (s *Server) postShareAccess(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	// the folders from the root down to path, none of them a link
-	chain := []string{root}
-	rels := []string{""}
-	if rel != "" {
-		for _, el := range strings.Split(rel, "/") {
-			p := filepath.Join(chain[len(chain)-1], el)
-			fi, err := os.Lstat(p)
-			if err != nil || !fi.IsDir() || slices.Contains(chownSkip, el) {
-				return nil, notFound("no folder %s in share %s", rel, sh.Name)
-			}
-			chain = append(chain, p)
-			rels = append(rels, strings.TrimPrefix(rels[len(rels)-1]+"/"+el, "/"))
-		}
+	chain, rels, err := accessChain(sh.Name, root, rel)
+	if err != nil {
+		return nil, err
 	}
 	here := chain[len(chain)-1]
 	names := folderDirs(here)
@@ -588,7 +584,10 @@ func (s *Server) postShareAccess(r *http.Request) (any, error) {
 	} else {
 		view.Self.Access, view.Self.Why = w.classify(masks[last], acls[last], acls[:last], rels[:last])
 	}
-	budget := accessMixedBudget
+	var mixed []bool
+	if !req.NoMixed {
+		mixed = s.mixedOf(kids)
+	}
 	for i, n := range names {
 		e := AccessEntry{Name: n}
 		if blocked >= 0 {
@@ -596,10 +595,129 @@ func (s *Server) postShareAccess(r *http.Request) (any, error) {
 		} else {
 			e.Access, e.Why = w.classify(masks[len(chain)+i], acls[len(chain)+i], acls[:len(chain)], rels)
 		}
-		e.Mixed = s.mixedBelow(kids[i], &budget)
+		if mixed != nil {
+			e.Mixed = mixed[i]
+		}
 		view.Children = append(view.Children, e)
 	}
 	return view, nil
+}
+
+// accessChain: the folders from the share's root down to rel, none of them a link, and their
+// paths in the share.
+func accessChain(share, root, rel string) ([]string, []string, error) {
+	chain := []string{root}
+	rels := []string{""}
+	if rel != "" {
+		for _, el := range strings.Split(rel, "/") {
+			p := filepath.Join(chain[len(chain)-1], el)
+			fi, err := os.Lstat(p)
+			if err != nil || !fi.IsDir() || slices.Contains(chownSkip, el) {
+				return nil, nil, notFound("no folder %s in share %s", rel, share)
+			}
+			chain = append(chain, p)
+			rels = append(rels, strings.TrimPrefix(rels[len(rels)-1]+"/"+el, "/"))
+		}
+	}
+	return chain, rels, nil
+}
+
+// accessMixedTTL: how long a folder's "different below" is kept. Finding it reads the folders
+// below, which on a share of many small files on disks takes long the first time (docs/16
+// section 7.5); it does not depend on who is looked at.
+const accessMixedTTL = 5 * time.Minute
+
+// accessMixedWait: past this, the folders not yet looked at are marked as when the budget runs
+// out (true when they have folders in them), and not kept.
+var accessMixedWait = 20 * time.Second
+
+// mixedOf is mixedBelow for each of dirs, from what was found in the last accessMixedTTL, with
+// one budget (folders and time) for them all.
+func (s *Server) mixedOf(dirs []string) []bool {
+	out := make([]bool, len(dirs))
+	now := s.now()
+	budget := accessMixedBudget
+	end := time.Now().Add(accessMixedWait)
+	for i, d := range dirs {
+		s.hmu.Lock()
+		hit, ok := s.mixedSeen[d]
+		s.hmu.Unlock()
+		if ok && now.Sub(hit.at) < accessMixedTTL {
+			out[i] = hit.mixed
+			continue
+		}
+		if time.Now().After(end) {
+			budget = 0
+		}
+		out[i] = s.mixedBelow(d, &budget, end)
+		if budget > 0 { // a sure answer (neither budget ran out in it): keep it
+			s.hmu.Lock()
+			if s.mixedSeen == nil {
+				s.mixedSeen = map[string]mixedHit{}
+			}
+			for k, v := range s.mixedSeen {
+				if now.Sub(v.at) >= accessMixedTTL {
+					delete(s.mixedSeen, k)
+				}
+			}
+			s.mixedSeen[d] = mixedHit{out[i], now}
+			s.hmu.Unlock()
+		}
+	}
+	return out
+}
+
+// mixedForget: a folder's permissions changed through keelNAS; what was found below is old.
+func (s *Server) mixedForget(h func(*http.Request) (any, error)) func(*http.Request) (any, error) {
+	return func(r *http.Request) (any, error) {
+		v, err := h(r)
+		s.hmu.Lock()
+		s.mixedSeen = nil
+		s.hmu.Unlock()
+		return v, err
+	}
+}
+
+type mixedHit struct {
+	mixed bool
+	at    time.Time
+}
+
+type mixedReq struct {
+	Path string `json:"path"`
+}
+
+// postShareMixed is POST /v1/shares/{name}/access/mixed {path}: for each folder directly in
+// path, whether something is set of its own further down ("different below"), the part of
+// POST .../access that can take long; the page asks it after the level is shown, with
+// no_mixed there. {"path", "mixed": {name: bool}}.
+func (s *Server) postShareMixed(r *http.Request) (any, error) {
+	var req mixedReq
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	rel, err := sys.CleanRel(req.Path)
+	if err != nil {
+		return nil, bad("bad path %q", req.Path)
+	}
+	if rel == "." {
+		rel = ""
+	}
+	sh, root, err := s.shareRootOf(s.State(), r.PathValue("name"))
+	if err != nil {
+		return nil, err
+	}
+	chain, _, err := accessChain(sh.Name, root, rel)
+	if err != nil {
+		return nil, err
+	}
+	kids := subdirPaths(chain[len(chain)-1])
+	m := s.mixedOf(kids)
+	res := map[string]bool{}
+	for i, k := range kids {
+		res[filepath.Base(k)] = m[i]
+	}
+	return map[string]any{"path": rel, "mixed": res}, nil
 }
 
 // accessNote records in the share's access records (when they are on) that a keelNAS manager

@@ -169,6 +169,53 @@ func TestAccessView(t *testing.T) {
 	if v := look("eve", ""); v.Self.Access != AccessNone || v.Self.Why.Code != "not_in_share" || kids(v) != "proj=none 共通=none 経理=none" {
 		t.Errorf("eve: %+v; %s", v.Self, kids(v))
 	}
+	// docs/16 section 7.5: the level without "different below", which comes from .../access/mixed
+	// (the same answer as in one go); a change of a folder in keelNAS forgets what was found
+	{
+		b, _ := json.Marshal(map[string]any{"who": "alice", "path": "", "no_mixed": true})
+		c, m := call("POST", "/v1/shares/cst/access", string(b))
+		var v AccessView
+		j, _ := json.Marshal(m)
+		json.Unmarshal(j, &v)
+		if c != 200 || kids(v) != "proj=rw 共通=rw 経理=none" {
+			t.Errorf("no_mixed: %d %s", c, kids(v))
+		}
+		mixed := func(path string) string {
+			t.Helper()
+			c, m := call("POST", "/v1/shares/cst/access/mixed", `{"path":"`+path+`"}`)
+			if c != 200 {
+				t.Fatalf("mixed %q: %d %v", path, c, m)
+			}
+			j, _ := json.Marshal(m["mixed"])
+			return string(j)
+		}
+		if g := mixed(""); g != `{"proj":true,"共通":true,"経理":false}` {
+			t.Errorf("mixed at the root: %s", g)
+		}
+		if g := mixed("proj"); g != `{"a":false,"b":false,"c":false}` {
+			t.Errorf("mixed in proj: %s", g)
+		}
+		if c, _ := call("POST", "/v1/shares/cst/access/mixed", `{"path":"nope"}`); c != 404 {
+			t.Errorf("mixed of no folder: %d", c)
+		}
+		// a deny in 経理/x: still the old answer from the 5 minutes, until keelNAS changes a folder
+		os.MkdirAll(filepath.Join(home, "経理/x"), 0o770)
+		store.acl[filepath.Join(home, "経理/x")] = []string{"user:bob" + full + "fd-----:deny"}
+		if g := mixed(""); g != `{"proj":true,"共通":true,"経理":false}` {
+			t.Errorf("mixed kept: %s", g)
+		}
+		if c, m := call("PUT", "/v1/shares/cst/folders/経理", `{"rw":["carol"]}`); c != 200 {
+			t.Fatalf("経理 again: %d %v", c, m)
+		}
+		if g := mixed(""); g != `{"proj":true,"共通":true,"経理":true}` {
+			t.Errorf("mixed after a change: %s", g)
+		}
+		os.RemoveAll(filepath.Join(home, "経理/x"))
+		delete(store.acl, filepath.Join(home, "経理/x"))
+		s.hmu.Lock()
+		s.mixedSeen = nil
+		s.hmu.Unlock()
+	}
 	// docs/16 section 7.1: who gets in anywhere. team is in the list of no share, but its only
 	// member is in through all (so it is looked at by the ACLs, not stopped at the list); eve is in nothing
 	who := func() string {

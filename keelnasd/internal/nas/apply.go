@@ -73,6 +73,7 @@ type Server struct {
 	reg          *Registrar           // registration with keel, nil = no seed
 	replaced     []replacedDisk       // disks being replaced: their labels go when ZFS lets them go (mirror.go)
 	accessSeen   map[string]time.Time // access.go: who looked at whose access, for folding the records
+	mixedSeen    map[string]mixedHit  // access.go: "different below" of a folder, for accessMixedTTL
 }
 
 // NewServer loads (or creates) state.json.

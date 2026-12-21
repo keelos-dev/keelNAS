@@ -250,6 +250,7 @@ const words = {
   "nas.ea.mixed": "different below",
   "nas.ea.mixedhint": "Something is set of its own further down: open it to see",
   "nas.ea.none0": "No folders in it.",
+  "nas.ea.loading": "Reading…",
   "nas.ea.a.rw": "Read and write",
   "nas.ea.a.ro": "Read only",
   "nas.ea.a.pass": "Pass through only",
@@ -1002,6 +1003,7 @@ const words = {
   "nas.ea.mixed": "下面有不同",
   "nas.ea.mixedhint": "更下面有单独设的权限，点开看",
   "nas.ea.none0": "里面没有文件夹。",
+  "nas.ea.loading": "读取中…",
   "nas.ea.a.rw": "读写",
   "nas.ea.a.ro": "只读",
   "nas.ea.a.pass": "只能路过",
@@ -1754,6 +1756,7 @@ const words = {
   "nas.ea.mixed": "下で異なる",
   "nas.ea.mixedhint": "さらに下に個別の権限があります。開いて確認してください",
   "nas.ea.none0": "フォルダーはありません。",
+  "nas.ea.loading": "読み込み中…",
   "nas.ea.a.rw": "読み書き",
   "nas.ea.a.ro": "読み取りのみ",
   "nas.ea.a.pass": "通過のみ",
@@ -3060,24 +3063,35 @@ function EaNode({ share, who, path, entry, depth, root }) {
   const [open, setOpen] = useState(false);
   const [kids, setKids] = useState(null);
   const [self, setSelf] = useState(entry);
+  const [busy, setBusy] = useState(false);
+  // the level first, without "different below" (reading the folders further down can take long
+  // on a share of many small files, docs/16 section 7.5); the marks come after
   const load = async () => {
+    setBusy(true);
     try {
-      const r = await api("POST", NB + "/shares/" + enc(share) + "/access", { who, path });
-      setKids(r.children || []);
+      const r = await api("POST", NB + "/shares/" + enc(share) + "/access", { who, path, no_mixed: true });
+      const ch = r.children || [];
+      setKids(ch);
       if (root) setSelf(r.self);
-      return r;
-    } catch (e) { fail(e); return null; }
+      if (ch.length && r.self && !(r.self.why && (r.self.why.code === "not_in_share" || r.self.why.code === "disabled"))) {
+        api("POST", NB + "/shares/" + enc(share) + "/access/mixed", { path })
+          .then((m) => setKids((k) => (k || []).map((x) => ({ ...x, mixed: !!(m.mixed || {})[x.name] }))))
+          .catch(() => {});
+      }
+    } catch (e) { fail(e); }
+    setBusy(false);
   };
   useEffect(() => { if (root) load(); }, [who]);
-  const toggle = async () => { if (!open && !kids) await load(); setOpen(!open); };
-  const e = self;
+  const toggle = () => { if (!open && !kids && !busy) load(); setOpen(!open); };
+  const e = root ? self : entry;
   return html`<div>
-    <div style="display:grid;grid-template-columns:minmax(14em,24em) 10em 1fr;gap:.2em .8em;align-items:center;padding:.1em 0">
+    <div style="display:grid;grid-template-columns:minmax(14em,24em) 10em 1fr;gap:.2em .8em;align-items:center;padding:.2em 0;border-bottom:1px solid var(--line)">
       <span style=${"white-space:nowrap;padding-left:" + depth * 1.4 + "em"}><button type="button" class="btn small" style="min-width:2em;margin-right:.4em" onClick=${toggle}>${open ? "▾" : "▸"}</button>${root ? html`<b>${share}</b>` : (entry && entry.name)}</span>
       ${!e && html`<${Spinner} small=${true} />`}
       ${e && html`<span><span class="badge" style=${"white-space:nowrap;font-size:inherit;" + (eaTag[e.access] || "")}>${t("nas.ea.a." + e.access)}</span></span>
         <span class="muted small">${eaWhy(e)}${e.mixed ? html` <span class="badge" title=${t("nas.ea.mixedhint")}>${t("nas.ea.mixed")}</span>` : null}</span>`}
     </div>
+    ${open && !kids && busy && html`<p class="muted small" style=${"margin:0;padding:.3em 0 .3em " + (depth + 1) * 1.4 + "em;border-bottom:1px solid var(--line)"}>${t("nas.ea.loading")}</p>`}
     ${open && kids && kids.length === 0 && html`<p class="muted small" style=${"margin:0;padding-left:" + (depth + 1) * 1.4 + "em"}>${t("nas.ea.none0")}</p>`}
     ${open && kids && kids.map((k) => html`<${EaNode} key=${k.name} share=${share} who=${who} path=${path ? path + "/" + k.name : k.name} entry=${k} depth=${depth + 1} />`)}
   </div>`;
