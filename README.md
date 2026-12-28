@@ -46,4 +46,6 @@ host's virtual machines exist only on keelOS.
 ## License
 
 BSD 2-Clause, see [LICENSE](LICENSE). Samba and smartmontools are separate programs under their own licenses
+
+`keelnasd` links two Go libraries: [go-qrcode](https://github.com/skip2/go-qrcode) (MIT) and [golang.org/x/image](https://pkg.go.dev/golang.org/x/image) (BSD 3-Clause).
 (GPL); the image takes them unmodified from FreeBSD's package repository.

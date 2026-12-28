@@ -40,6 +40,7 @@ type Server struct {
 	jobs     jobs         // background jobs (jobs.go)
 	bk       bkRuntime    // backup fetching (backuppull.go)
 	mvl      moveListener // the port other keelNAS take data from (movesrc.go)
+	view     viewRT       // the photo service for keelView (view.go)
 	mv       mvRuntime    // moves from another keelNAS (movedst.go)
 	mvsz     mvSizesRT    // the sizes of the snapshots moves read files from (movepicksrc.go)
 	syncJobs bool         // tests: a job is finished when its POST answers

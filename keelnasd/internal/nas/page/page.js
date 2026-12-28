@@ -260,6 +260,7 @@ const words = {
   "nas.ea.w.owner": "the owner",
   "nas.ea.w.group": "the owning group",
   "nas.ea.y.deny": "denied to {0}",
+  "nas.ea.y.pass": "set folder by folder",
   "nas.ea.y.here": "(set on this folder)",
   "nas.ea.y.from": "(inherited from {0})",
   "nas.ea.y.fromroot": "(inherited from the share's root)",
@@ -511,6 +512,47 @@ const words = {
   "nas.hw.burnqueue": "zeroing and reading back: queued",
   "nas.hw.burnformat": "formatting (FORMAT UNIT, then zeroing and reading back) {0}%",
   "nas.tab.move": "Moving",
+  "nas.tab.view": "keelView",
+  "nas.kv.title": "Photos for keelView",
+  "nas.kv.what": "keelView is a picture-frame app for the iPad. When this is on, keelNAS opens a small read-only port on the LAN (HTTPS, port {0}): an iPad that scanned the code below asks to be paired, you accept it here and choose the folder it may show. A paired device can read the photos of that one folder and nothing else; it can never change anything.",
+  "nas.kv.old": "This keelNAS is too old for keelView: upgrade it.",
+  "nas.kv.on": "Turn on",
+  "nas.kv.off": "Turn off",
+  "nas.kv.offq": "Turn the photo service off? The port is closed and no device gets photos; the paired devices stay and work again when it is on.",
+  "nas.kv.onb": "on",
+  "nas.kv.offb": "off",
+  "nas.kv.listening": "listening on port {0}",
+  "nas.kv.notlistening": "port {0} could not be opened (see the log); it is tried again every minute",
+  "nas.kv.isoff": "The service is off: the port is closed.",
+  "nas.kv.code": "The code",
+  "nas.kv.codewhat": "Scan it with keelView. It only says where this keelNAS is and how to recognise it: it holds no secret and never changes, so it may stay on screen or be printed. Who gets in is decided below.",
+  "nas.kv.nocode": "No code: {0}",
+  "nas.kv.addrnote": "The code carries this keelNAS's address ({0}). If the address changes, paired devices have to scan again: give keelNAS a fixed address (Network).",
+  "nas.kv.waiting": "Devices waiting to be accepted",
+  "nas.kv.nowaiting": "None. A device appears here a moment after it scanned the code.",
+  "nas.kv.name": "Device",
+  "nas.kv.check": "Number",
+  "nas.kv.from": "Address",
+  "nas.kv.asked": "Asked",
+  "nas.kv.checkhint": "Accept only when this number is the one on the iPad's screen.",
+  "nas.kv.accept": "Accept",
+  "nas.kv.deny": "Turn down",
+  "nas.kv.accepttitle": "Accept {0}",
+  "nas.kv.acceptnum": "The number on the iPad's screen must be",
+  "nas.kv.share": "Share",
+  "nas.kv.folder": "Folder it may show",
+  "nas.kv.whole": "the whole share",
+  "nas.kv.up": "Up",
+  "nas.kv.nosub": "No folders below this one.",
+  "nas.kv.nphotos": "{0} photos directly in this folder",
+  "nas.kv.noshares": "There is no share yet: make one first (Shares).",
+  "nas.kv.devices": "Paired devices",
+  "nas.kv.nodevices": "None yet.",
+  "nas.kv.paired": "Paired",
+  "nas.kv.seen": "Last seen",
+  "nas.kv.notseen": "not since keelNAS started",
+  "nas.kv.remove": "Remove",
+  "nas.kv.removeq": "Remove {0}? It gets no photos from now on; to use it again its code has to be scanned and accepted again.",
   "nas.mv.old": "This keelNAS is too old to move data: upgrade it.",
   "nas.mv.src": "Let another keelNAS fetch from here",
   "nas.mv.srcwhat": "A token lets another keelNAS read this one's datasets over the LAN and move them over to itself. It can only read; the one thing it changes here is a snapshot of its own, kept until its move ends. Revoke the token when the move is done.",
@@ -1013,6 +1055,7 @@ const words = {
   "nas.ea.w.owner": "属主",
   "nas.ea.w.group": "属组",
   "nas.ea.y.deny": "拒绝 {0}",
+  "nas.ea.y.pass": "个别设定",
   "nas.ea.y.here": "（直接写在这个文件夹上）",
   "nas.ea.y.from": "（继承自 {0}）",
   "nas.ea.y.fromroot": "（继承自共享的根）",
@@ -1264,6 +1307,47 @@ const words = {
   "nas.hw.burnqueue": "清零并回读：排队中",
   "nas.hw.burnformat": "低级格式化中（FORMAT UNIT，之后清零并回读）{0}%",
   "nas.tab.move": "搬迁",
+  "nas.tab.view": "keelView",
+  "nas.kv.title": "给 keelView 的照片",
+  "nas.kv.what": "keelView 是 iPad 上的相框 App。打开以后，keelNAS 在局域网上开一个只读的小端口（HTTPS，端口 {0}）：iPad 扫下面的码来申请配对，你在这里同意，并选它能看的目录。配对过的设备只能读那一个目录里的照片，别的都读不到，也永远改不了任何东西。",
+  "nas.kv.old": "这台 keelNAS 太老，不支持 keelView：先升级。",
+  "nas.kv.on": "打开",
+  "nas.kv.off": "关闭",
+  "nas.kv.offq": "关闭照片服务？端口会关上，所有设备都取不到照片；已配对的设备保留，再打开就能用。",
+  "nas.kv.onb": "已打开",
+  "nas.kv.offb": "已关闭",
+  "nas.kv.listening": "在端口 {0} 上监听",
+  "nas.kv.notlistening": "端口 {0} 打不开（见日志），每分钟重试",
+  "nas.kv.isoff": "服务没有打开：端口是关着的。",
+  "nas.kv.code": "二维码",
+  "nas.kv.codewhat": "用 keelView 扫。码里只写这台 keelNAS 在哪、怎么认出它：没有秘密，也不会变，可以一直放在屏幕上或者打印出来。谁能进来在下面决定。",
+  "nas.kv.nocode": "出不了码：{0}",
+  "nas.kv.addrnote": "码里写的是这台 keelNAS 的地址（{0}）。地址变了，已配对的设备要重新扫码：请给 keelNAS 设固定地址（网络）。",
+  "nas.kv.waiting": "等待同意的设备",
+  "nas.kv.nowaiting": "没有。设备扫码以后片刻就出现在这里。",
+  "nas.kv.name": "设备",
+  "nas.kv.check": "数字",
+  "nas.kv.from": "地址",
+  "nas.kv.asked": "申请时间",
+  "nas.kv.checkhint": "数字和 iPad 屏幕上的一致才同意。",
+  "nas.kv.accept": "同意",
+  "nas.kv.deny": "拒绝",
+  "nas.kv.accepttitle": "同意 {0}",
+  "nas.kv.acceptnum": "iPad 屏幕上的数字必须是",
+  "nas.kv.share": "共享",
+  "nas.kv.folder": "它能看的目录",
+  "nas.kv.whole": "整个共享",
+  "nas.kv.up": "上一级",
+  "nas.kv.nosub": "下面没有目录了。",
+  "nas.kv.nphotos": "这个目录里直接有 {0} 张照片",
+  "nas.kv.noshares": "还没有共享：先建一个（共享）。",
+  "nas.kv.devices": "已配对的设备",
+  "nas.kv.nodevices": "还没有。",
+  "nas.kv.paired": "配对时间",
+  "nas.kv.seen": "最后一次来取",
+  "nas.kv.notseen": "keelNAS 启动后还没来过",
+  "nas.kv.remove": "移除",
+  "nas.kv.removeq": "移除 {0}？它马上就取不到照片了；要再用得重新扫码、重新同意。",
   "nas.mv.old": "这台 keelNAS 太老，不能搬数据：先升级。",
   "nas.mv.src": "让另一台 keelNAS 来取",
   "nas.mv.srcwhat": "有了令牌，另一台 keelNAS 可以经局域网读这台的数据集，搬到它自己那里。它只能读；这里唯一会改的是它自己打的一个快照，搬完就删。搬完以后作废令牌。",
@@ -1766,6 +1850,7 @@ const words = {
   "nas.ea.w.owner": "所有者",
   "nas.ea.w.group": "所有グループ",
   "nas.ea.y.deny": "{0} を拒否",
+  "nas.ea.y.pass": "個別設定",
   "nas.ea.y.here": "（このフォルダーに直接設定）",
   "nas.ea.y.from": "（{0} から継承）",
   "nas.ea.y.fromroot": "（共有のルートから継承）",
@@ -2017,6 +2102,47 @@ const words = {
   "nas.hw.burnqueue": "ゼロ書き込み・読み戻し：待機中",
   "nas.hw.burnformat": "フォーマット中（FORMAT UNIT、その後ゼロ書き込み・読み戻し）{0}%",
   "nas.tab.move": "移行",
+  "nas.tab.view": "keelView",
+  "nas.kv.title": "keelView 用の写真",
+  "nas.kv.what": "keelView は iPad のフォトフレームアプリです。オンにすると、keelNAS は LAN 上に読み取り専用の小さなポート（HTTPS、ポート {0}）を開きます。下のコードを読み取った iPad がペアリングを申請し、ここで承認して、表示してよいフォルダを選びます。ペアリングした機器はそのフォルダの写真だけを読めます。変更は一切できません。",
+  "nas.kv.old": "この keelNAS は古いため keelView に対応していません：アップグレードしてください。",
+  "nas.kv.on": "オンにする",
+  "nas.kv.off": "オフにする",
+  "nas.kv.offq": "写真サービスをオフにしますか？ポートが閉じ、どの機器も写真を取得できなくなります。ペアリング済みの機器は残り、オンに戻せばまた使えます。",
+  "nas.kv.onb": "オン",
+  "nas.kv.offb": "オフ",
+  "nas.kv.listening": "ポート {0} で待ち受け中",
+  "nas.kv.notlistening": "ポート {0} を開けません（ログ参照）。1 分ごとに再試行します",
+  "nas.kv.isoff": "サービスはオフです：ポートは閉じています。",
+  "nas.kv.code": "コード",
+  "nas.kv.codewhat": "keelView で読み取ります。この keelNAS の場所と見分け方だけが書かれています。秘密は含まれず、変わることもないので、表示したままでも印刷しても構いません。誰を入れるかは下で決めます。",
+  "nas.kv.nocode": "コードを出せません：{0}",
+  "nas.kv.addrnote": "コードにはこの keelNAS のアドレス（{0}）が書かれています。アドレスが変わると、ペアリング済みの機器は読み取り直しが必要です：keelNAS に固定アドレスを設定してください（ネットワーク）。",
+  "nas.kv.waiting": "承認待ちの機器",
+  "nas.kv.nowaiting": "ありません。コードを読み取った機器はすぐここに現れます。",
+  "nas.kv.name": "機器",
+  "nas.kv.check": "番号",
+  "nas.kv.from": "アドレス",
+  "nas.kv.asked": "申請時刻",
+  "nas.kv.checkhint": "番号が iPad の画面と同じときだけ承認してください。",
+  "nas.kv.accept": "承認",
+  "nas.kv.deny": "断る",
+  "nas.kv.accepttitle": "{0} を承認",
+  "nas.kv.acceptnum": "iPad の画面の番号が次と同じであること",
+  "nas.kv.share": "共有",
+  "nas.kv.folder": "表示してよいフォルダ",
+  "nas.kv.whole": "共有全体",
+  "nas.kv.up": "上へ",
+  "nas.kv.nosub": "この下にフォルダはありません。",
+  "nas.kv.nphotos": "このフォルダ直下の写真：{0} 枚",
+  "nas.kv.noshares": "共有がまだありません：先に作成してください（共有）。",
+  "nas.kv.devices": "ペアリング済みの機器",
+  "nas.kv.nodevices": "まだありません。",
+  "nas.kv.paired": "ペアリング時刻",
+  "nas.kv.seen": "最終アクセス",
+  "nas.kv.notseen": "keelNAS の起動後はまだ",
+  "nas.kv.remove": "削除",
+  "nas.kv.removeq": "{0} を削除しますか？すぐに写真を取得できなくなります。再び使うにはコードの読み取りと承認がもう一度必要です。",
   "nas.mv.old": "この keelNAS は古いためデータを移せません：アップグレードしてください。",
   "nas.mv.src": "別の keelNAS に取りに来させる",
   "nas.mv.srcwhat": "トークンがあると、別の keelNAS が LAN 経由でこの keelNAS のデータセットを読み、自分の側へ移せます。読むだけで、ここで変わるのは移行が終わるまで残す専用のスナップショット 1 つだけです。移行が終わったらトークンを無効にしてください。",
@@ -3043,7 +3169,9 @@ const eaWhy = (e) => {
   const y = e.why || {};
   if (y.code === "entry") {
     const src = !y.inherited ? t("nas.ea.y.here") : y.from === undefined || y.from === null ? t("nas.ea.y.inh") : y.from === "" ? t("nas.ea.y.fromroot") : t("nas.ea.y.from", y.from);
-    return (y.deny ? t("nas.ea.y.deny", eaWho(y.who)) : eaWho(y.who) + " " + t("nas.ea.a." + e.access)) + " " + src;
+    // an entry that only lets him pass is there so that the folders below can be set one by one
+    // (docs/16 section 7.6): said so, rather than the result again
+    return (y.deny ? t("nas.ea.y.deny", eaWho(y.who)) : eaWho(y.who) + " " + t(e.access === "pass" ? "nas.ea.y.pass" : "nas.ea.a." + e.access)) + " " + src;
   }
   if (y.code === "blocked") return y.at ? t("nas.ea.y.blocked", y.at) : t("nas.ea.y.blockedroot");
   return tr("nas.ea.y." + y.code, y.code || "");
@@ -4291,8 +4419,102 @@ function Moves({ admin, tick }) {
   </div>`;
 }
 
+// ---- keelView (docs/17): the photo service, its code, the devices ----
+
+// ViewAccept: accept a waiting device: the number once more, the share, and the folder in it
+// (chosen by walking down, GET /view/folders).
+function ViewAccept({ dev, shares, onDone, onClose }) {
+  const [share, setShare] = useState(shares[0] || "");
+  const [path, setPath] = useState("");
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    setD(null);
+    if (!share) return;
+    api("GET", NB + "/view/folders?share=" + enc(share) + "&path=" + enc(path)).then(setD).catch((e) => { fail(e); if (path) setPath(""); });
+  }, [share, path]);
+  const save = async () => {
+    await api("POST", NB + "/view/waiting/" + enc(dev.device) + "/accept", { share, path });
+    onDone();
+  };
+  const up = () => setPath(path.includes("/") ? path.replace(/\/[^/]*$/, "") : "");
+  return html`<${FormDialog} title=${t("nas.kv.accepttitle", dev.name)} submit=${t("nas.kv.accept")} onSubmit=${save} onClose=${onClose}>
+    <p>${t("nas.kv.acceptnum")} <b class="mono" style="font-size:1.6em;letter-spacing:.15em">${dev.check}</b></p>
+    ${shares.length === 0 ? html`<p class="warn">${t("nas.kv.noshares")}</p>` : html`
+    <label>${t("nas.kv.share")}<select value=${share} onChange=${(e) => { setShare(e.target.value); setPath(""); }}>
+      ${shares.map((n) => html`<option value=${n}>${n}</option>`)}</select></label>
+    <div><div class="small">${t("nas.kv.folder")}</div>
+      <p class="mono">${share}${path ? "/" + path : ""} ${!path && html`<span class="muted small">(${t("nas.kv.whole")})</span>`}
+        ${path && html` <button type="button" class="btn" onClick=${up}>${t("nas.kv.up")}</button>`}</p>
+      ${!d ? html`<${Spinner} />` : html`
+        ${(d.dirs || []).length === 0 ? html`<p class="muted small">${t("nas.kv.nosub")}</p>`
+          : html`<div style="max-height:14em;overflow-y:auto;overflow-x:hidden;border:1px solid var(--border)">${d.dirs.map((n) => html`<div>
+              <button type="button" class="btn" style="border:0;display:block;box-sizing:border-box;width:100%;text-align:left" onClick=${() => setPath(path ? path + "/" + n : n)}>${n}/</button></div>`)}</div>`}
+        <p class="muted small">${t("nas.kv.nphotos", d.photos)}</p>`}
+    </div>`}
+  <//>`;
+}
+
+function View({ admin }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [shares, setShares] = useState([]);
+  const [dlg, setDlg] = useState(null);
+  const [k, setK] = useState(0);
+  const reload = () => setK((x) => x + 1);
+  useEffect(() => { api("GET", NB + "/view").then((r) => { setD(r); setErr(null); }).catch(setErr); }, [k]);
+  // a device that scanned the code should show up without a click
+  useEffect(() => { const id = setInterval(reload, 3000); return () => clearInterval(id); }, []);
+  useEffect(() => { api("GET", NB + "/shares").then((r) => setShares(((r && r.shares) || r || []).map((x) => x.name))).catch(() => {}); }, []);
+  if (err) return html`<div class="card"><h3>${t("nas.kv.title")}</h3><p class=${err.status === 404 ? "warn" : "error"}>${err.status === 404 ? t("nas.kv.old") : err.message}</p></div>`;
+  if (!d) return html`<${Spinner} />`;
+  const sw = async (on) => {
+    if (!on && !await ask(t("nas.kv.offq"))) return;
+    try { setD(await api("PUT", NB + "/view", { enabled: on })); } catch (e) { fail(e); }
+  };
+  const deny = async (x) => { try { await api("DELETE", NB + "/view/waiting/" + enc(x.device)); reload(); } catch (e) { fail(e); } };
+  const remove = async (x) => {
+    if (!await ask(t("nas.kv.removeq", x.name))) return;
+    try { await api("DELETE", NB + "/view/devices/" + enc(x.device)); reload(); } catch (e) { fail(e); }
+  };
+  const port = d.listening ? d.listening.replace(/^.*:/, "") : d.port;
+  let addrs = "";
+  try { addrs = d.code ? JSON.parse(d.code).addresses.join(", ") : ""; } catch (e) { addrs = ""; }
+  const waiting = d.waiting || [], devs = d.devices || [];
+  return html`
+    <div class="card"><${Head} title=${t("nas.kv.title")} label=${admin && t(d.enabled ? "nas.kv.off" : "nas.kv.on")} onNew=${() => sw(!d.enabled)} />
+      <p class="muted small">${t("nas.kv.what", d.port)}</p>
+      <p class="small">${!d.enabled ? html`<span class="badge">${t("nas.kv.offb")}</span> ${t("nas.kv.isoff")}`
+        : d.listening ? html`<span class="badge ok">${t("nas.kv.onb")}</span> ${t("nas.kv.listening", port)}`
+        : html`<span class="badge" style="color:var(--danger);border-color:var(--danger)">${t("nas.kv.onb")}</span> ${t("nas.kv.notlistening", port)}`}</p>
+    </div>
+    ${d.enabled && html`<div class="card"><h3>${t("nas.kv.code")}</h3>
+      ${d.qr ? html`<div style="display:flex;gap:1.5em;flex-wrap:wrap;align-items:flex-start">
+          <div style="width:15em;height:15em;flex:none;background:#fff" dangerouslySetInnerHTML=${{ __html: d.qr }}></div>
+          <div class="stack" style="flex:1;min-width:16em"><p class="muted small">${t("nas.kv.codewhat")}</p>
+            <p class="muted small">${t("nas.kv.addrnote", addrs)}</p>
+            <p class="mono small" style="word-break:break-all;user-select:all">${d.code}</p></div></div>`
+        : html`<p class="error">${t("nas.kv.nocode", d.code_error || "")}</p>`}
+    </div>
+    <div class="card"><h3>${t("nas.kv.waiting")}</h3>
+      ${waiting.length === 0 ? html`<p class="muted">${t("nas.kv.nowaiting")}</p>` : html`<p class="warn small">${t("nas.kv.checkhint")}</p>
+        <div class="table-wrap"><table class="data plain">
+        <thead><tr><th>${t("nas.kv.name")}</th><th>${t("nas.kv.check")}</th><th>${t("nas.kv.from")}</th><th>${t("nas.kv.asked")}</th><th></th></tr></thead>
+        <tbody>${waiting.map((x) => html`<tr><td><b>${x.name}</b></td><td class="mono" style="font-size:1.4em;letter-spacing:.15em">${x.check}</td>
+          <td class="mono">${x.from}</td><td>${fmtTime(x.asked)}</td>
+          <td>${admin && html`<button class="btn primary" onClick=${() => setDlg(x)}>${t("nas.kv.accept")}</button> <button class="btn" onClick=${() => deny(x)}>${t("nas.kv.deny")}</button>`}</td></tr>`)}</tbody></table></div>`}
+    </div>`}
+    ${(d.enabled || devs.length > 0) && html`<div class="card"><h3>${t("nas.kv.devices")}</h3>
+      ${devs.length === 0 ? html`<p class="muted">${t("nas.kv.nodevices")}</p>` : html`<div class="table-wrap"><table class="data plain">
+        <thead><tr><th>${t("nas.kv.name")}</th><th>${t("nas.kv.folder")}</th><th>${t("nas.kv.paired")}</th><th>${t("nas.kv.seen")}</th><th></th></tr></thead>
+        <tbody>${devs.map((x) => html`<tr><td><b>${x.name}</b> <span class="muted small mono">${x.device}</span></td><td class="mono">${x.share}${x.path ? "/" + x.path : ""}</td>
+          <td>${fmtTime(x.paired)}</td><td>${x.seen ? fmtTime(x.seen) : html`<span class="muted">${t("nas.kv.notseen")}</span>`}</td>
+          <td>${admin && html`<button class="btn danger" onClick=${() => remove(x)}>${t("nas.kv.remove")}</button>`}</td></tr>`)}</tbody></table></div>`}
+    </div>`}
+    ${dlg && html`<${ViewAccept} dev=${dlg} shares=${shares} onDone=${() => { setDlg(null); reload(); }} onClose=${() => setDlg(null)} />`}`;
+}
+
 // The sub-tabs: one thing per page instead of one long page.
-export const tabs = ["overview", "storage", "hardware", "shares", "users", "iscsi", "network", "backups", "move"];
+export const tabs = ["overview", "storage", "hardware", "shares", "users", "iscsi", "network", "backups", "move", "view"];
 export const tabLabel = (k) => t("nas.tab." + k);
 
 export default function Page({ base, tab, here, admin, info, st, tick, bump }) {
@@ -4321,5 +4543,6 @@ export default function Page({ base, tab, here, admin, info, st, tick, bump }) {
     ${tab === "network" && html`<${Net} admin=${admin} />`}
     ${tab === "backups" && html`<${Backups} admin=${admin} tick=${tick} />`}
     ${tab === "move" && html`<${Moves} admin=${admin} tick=${tick} /><${MoveSource} admin=${admin} tick=${tick} />`}
+    ${tab === "view" && html`<${View} admin=${admin} />`}
   </div>`;
 }

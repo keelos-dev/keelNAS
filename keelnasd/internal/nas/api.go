@@ -206,6 +206,12 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /v1/restore", s.wrap(s.postRestore))
 	m.HandleFunc("GET /v1/state/export", s.wrap(s.getStateExport))
 	m.HandleFunc("POST /v1/state/import", s.wrap(s.postStateImport))
+	m.HandleFunc("GET /v1/view", s.wrap(s.getView))
+	m.HandleFunc("PUT /v1/view", s.wrap(s.putView))
+	m.HandleFunc("GET /v1/view/folders", s.wrap(s.getViewFolders))
+	m.HandleFunc("POST /v1/view/waiting/{id}/accept", s.wrap(s.postViewAccept))
+	m.HandleFunc("DELETE /v1/view/waiting/{id}", s.wrap(s.deleteViewWaiting))
+	m.HandleFunc("DELETE /v1/view/devices/{id}", s.wrap(s.deleteViewDevice))
 	m.HandleFunc("GET /v1/directory", s.wrap(s.getDirectory))
 	m.HandleFunc("PUT /v1/directory", s.wrap(s.putDirectory))
 	m.HandleFunc("DELETE /v1/directory", s.wrap(s.deleteDirectory))
@@ -1105,6 +1111,7 @@ func (s *Server) deleteShare(r *http.Request) (any, error) {
 		}
 	}
 	st.Shares = slices.DeleteFunc(st.Shares, func(x Share) bool { return x.Name == old.Name })
+	st.viewDropDataset(old.Dataset) // its keelView devices go with it (view.go)
 	if _, err := s.commit(st); err != nil {
 		return nil, err
 	}

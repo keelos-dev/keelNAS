@@ -52,5 +52,6 @@ func serve() {
 	if err != nil {
 		lg.Fatalf("keelnasd: %v", err)
 	}
+	srv.SetViewCache(filepath.Join(filepath.Dir(nas.StatePath), "view-cache"))
 	lg.Fatalf("keelnasd: %v", srv.Serve(nas.Socket))
 }

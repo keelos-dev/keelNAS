@@ -43,6 +43,7 @@ func (s *Server) Serve(socket string) error {
 	go s.Schedule()
 	go s.scrubs.Loop()
 	s.moveListen()    // the port for other keelNAS, only while there is a token (movesrc.go)
+	s.viewListen()    // the photo service for keelView, only while it is on (view.go)
 	go s.MoveResume() // moves that were running when keelnasd stopped (movedst.go)
 	go s.BurnResume() // burn-ins that were running (burnin.go)
 	go s.names.Run()  // the names on the LAN (lannames.go)

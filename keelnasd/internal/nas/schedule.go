@@ -59,8 +59,12 @@ func (s *Server) Tick(t time.Time, force, only []string) TickResult {
 		s.guestsTick()  // folders.go
 		s.backupTick(t) // backuppull.go
 		s.moveListen()  // movesrc.go: a listen that failed is tried again
-		s.sizesSweep()  // movepicksrc.go: the sizes of snapshots that are gone
-		s.auditTick(t)  // audit.go
+		s.viewListen()  // view.go: the same
+		if t.Minute() == 7 {
+			s.viewCacheSweep(viewCacheMax) // viewthumb.go
+		}
+		s.sizesSweep() // movepicksrc.go: the sizes of snapshots that are gone
+		s.auditTick(t) // audit.go
 	}
 	s.hmu.Lock()
 	smartDue := s.lastSmart.IsZero() || t.Sub(s.lastSmart) >= 24*time.Hour
