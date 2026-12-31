@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"keelnas/internal/sys"
 )
@@ -113,6 +114,40 @@ func (z *mzfs) handle(line string, a []string) (string, error, bool) {
 			fmt.Fprintf(&b, "%s@%s\n", a[len(a)-1], x.name)
 		}
 		return b.String(), nil, true
+	case strings.HasPrefix(line, "zfs list -H -p -t snapshot -o name,guid,creation,keelnas:class -d 1 "):
+		ds := a[len(a)-1]
+		if _, ok := z.w.datasets[ds]; !ok {
+			return "dataset does not exist", sys.ErrFail, true
+		}
+		var b strings.Builder
+		for _, x := range z.snaps[ds] {
+			c := x.class
+			if c == "" {
+				c = "-"
+			}
+			t := x.t
+			// the same on both sides, as a received snapshot's is
+			if st, ok := SnapTime(x.name); ok {
+				t = st.Unix()
+			} else if len(x.name) > len(snapLayout) && strings.HasPrefix(x.name, MovePrefix) {
+				if st, err := time.Parse(snapLayout, x.name[len(x.name)-len(snapLayout):]); err == nil {
+					t = st.Unix()
+				}
+			}
+			fmt.Fprintf(&b, "%s@%s\tg-%s\t%d\t%s\n", ds, x.name, x.name, t, c)
+		}
+		return b.String(), nil, true
+	case strings.HasPrefix(line, "zfs rollback -r "):
+		rec()
+		ds, i := z.find(a[len(a)-1])
+		if i < 0 {
+			return "no such snapshot", sys.ErrFail, true
+		}
+		z.snaps[ds] = z.snaps[ds][:i+1]
+		return "", nil, true
+	case strings.HasPrefix(line, "zfs set readonly=on "):
+		rec()
+		return "", nil, true
 	case strings.HasPrefix(line, "zfs snapshot -o keelnas:move="):
 		rec()
 		ds, n, _ := strings.Cut(a[4], "@")
@@ -252,9 +287,29 @@ func fakeWire(t *testing.T, src, dst *mzfs) *mzWire {
 		}
 		wire.mu.Unlock()
 		io.Copy(io.Discard, stream)
-		_, sn, _ := strings.Cut(to, "@")
+		sds, sn, _ := strings.Cut(to, "@")
+		// -I: the snapshots between come too, with the times they have on the source
+		var between []mzSnap
+		if i := slices.Index(f, "-I"); i >= 0 && i+1 < len(f) {
+			_, from, _ := strings.Cut(f[i+1], "@")
+			src.w.mu.Lock()
+			in := false
+			for _, x := range src.snaps[sds] {
+				if x.name == sn {
+					break
+				}
+				if in {
+					between = append(between, mzSnap{name: x.name, t: x.t})
+				}
+				if x.name == from {
+					in = true
+				}
+			}
+			src.w.mu.Unlock()
+		}
 		dst.w.mu.Lock()
 		defer dst.w.mu.Unlock()
+		dst.snaps[target] = append(dst.snaps[target], between...)
 		typ := "filesystem"
 		if strings.Contains(target, "/luns/") {
 			typ = "volume"

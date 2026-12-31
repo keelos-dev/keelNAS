@@ -178,6 +178,9 @@ func (s *Server) srcRoutes() []srcRoute {
 		{pattern: "GET /backup/v1/changes", json: s.srcChanges},
 		{pattern: "POST /backup/v1/changes", json: s.srcChanges},
 		{pattern: "GET /backup/v1/movesnaps", json: s.srcMoveSnaps},
+		{pattern: "GET /backup/v1/snaps", json: s.srcSnaps},   // keeping in sync (syncsrc.go, docs/18)
+		{pattern: "GET /backup/v1/behind", json: s.srcBehind}, // the same
+		{pattern: "POST /backup/v1/done", json: s.srcDone},    // the same
 	}
 }
 
@@ -302,6 +305,11 @@ type mvInfo struct {
 	Users     []mvUser  `json:"users"`
 	Groups    []mvGroup `json:"groups"`
 	Retention Retention `json:"retention"`
+	// Sync: this keelNAS can be kept in sync from (send -I, snaps, behind, done: syncsrc.go);
+	// Names, AuditKeepDays: more of its settings, for the copy a sync keeps (docs/18 §3.5)
+	Sync          int      `json:"sync,omitempty"`
+	Names         []string `json:"names,omitempty"`
+	AuditKeepDays *int     `json:"audit_keep_days,omitempty"`
 }
 
 type mvPool struct {
@@ -431,6 +439,7 @@ func (s *Server) srcInfo(r *http.Request, _ MoveToken) (any, error) {
 	}
 	h := s.hostname()
 	in := mvInfo{Kind: "keelnas", Name: h, Version: s.Version, Stream: "zfs", Datasets: ds,
+		Sync: 1, Names: st.Names, AuditKeepDays: st.AuditKeepDays,
 		Shares: st.Shares, LUNs: []mvLUN{}, Pools: []mvPool{}, Retention: st.Snapshots,
 		Groups: []mvGroup{{Name: Group, GID: GroupID, Kind: "local"}}, Users: []mvUser{}}
 	if out, err := s.Sys.Run("", "zpool", "list", "-H", "-p", "-o", "name,size,free"); err == nil {
@@ -690,6 +699,9 @@ func (s *Server) srcSend(w http.ResponseWriter, r *http.Request, tok MoveToken) 
 			return bad("to (and from) must be snapshot names")
 		}
 		args = sendArgs(d.Name, from, to, d.Compressed)
+		if from != "" && q.Get("all") == "1" { // -I: the snapshots between come too (keeping in sync)
+			args[slices.Index(args, "-i")] = "-I"
+		}
 	}
 	rc, err := mvSend(r.Context(), args...)
 	if err != nil {
@@ -794,5 +806,6 @@ func (s *Server) deleteMoveToken(r *http.Request) (any, error) {
 		return nil, err
 	}
 	s.moveListen()
+	s.servedDrop(id) // syncsrc.go: nobody fetches with it any more
 	return map[string]bool{"ok": true}, nil
 }

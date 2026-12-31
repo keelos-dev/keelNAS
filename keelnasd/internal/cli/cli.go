@@ -49,6 +49,15 @@ const usage = `usage: keelnas [-j] COMMAND
   move select ID PATH… [--share S] [--pool P] [--owner U] | pick-start ID PATH… [same flags]   (the checks;
                                                           the start. --owner: for owners not here)
   move check ID | changes ID | rerun ID | resend ID PATH  (after a picked move; finish ID = 就这样)
+  move keep ID [--every N] [--hour H]                     (a received move goes on as a sync instead of finish)
+  sync list | plan TOKEN [--pool P] [--items D,D] [--adopt] | start TOKEN [same] [--every N] [--hour H] [--no-follow]
+                                                          (this keelNAS as another one's backup: every N hours,
+                                                          or once a day at hour H UTC; --adopt: datasets here
+                                                          already are rolled back to the common snapshot)
+  sync run ID | pause ID | resume ID | set ID [--every N] [--hour H] [--follow on|off] [--hourly N --days N --months N]
+  sync add ID DATASET | drop ID DATASET [--destroy] | stop ID [--destroy] | served
+  sync promote ID [--force] [--names]                     (make this keelNAS the main one: the copies become
+                                                          its shares; --force: the source is gone or behind)
   apply
   restore                                                 (only on fresh settings)
 -j prints the API's JSON.`
@@ -83,7 +92,7 @@ type args struct {
 	flags map[string]string
 }
 
-var boolFlags = map[string]bool{"protect": true, "purge": true, "lun": true, "take-over": true, "remap": true}
+var boolFlags = map[string]bool{"protect": true, "purge": true, "lun": true, "take-over": true, "remap": true, "adopt": true, "force": true, "names": true, "destroy": true, "no-follow": true}
 
 func parseArgs(a []string) (args, error) {
 	r := args{flags: map[string]string{}}
@@ -383,6 +392,8 @@ func (c *CLI) run(argv []string) error {
 		return c.get(p, c.printFiles)
 	case "move":
 		return c.move(a, sub)
+	case "sync":
+		return c.sync(a, sub)
 	case "lun", "luns":
 		switch sub {
 		case "", "list":

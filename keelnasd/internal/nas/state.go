@@ -120,6 +120,8 @@ type State struct {
 	// MovePort: their HTTPS port (0 = DefaultMovePort)
 	MoveTokens []MoveToken `json:"move_tokens,omitempty"`
 	MovePort   int         `json:"move_port,omitempty"`
+	// Syncs: datasets of other keelNAS kept in sync here (syncdst.go, docs/18)
+	Syncs []SyncJob `json:"syncs,omitempty"`
 	// View: the photo service for keelView and its paired devices (view.go, docs/17); nil = never switched on
 	View *View `json:"view,omitempty"`
 }
@@ -216,6 +218,7 @@ func (s *State) Clone() *State {
 	c.Directory = s.Directory.clone()
 	c.Backups = slices.Clone(s.Backups)
 	c.MoveTokens = slices.Clone(s.MoveTokens)
+	c.Syncs = cloneSyncs(s.Syncs)
 	c.View = s.View.clone()
 	if s.BackupKeep != nil {
 		k := *s.BackupKeep

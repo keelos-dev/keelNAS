@@ -773,6 +773,76 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} stays here: {2}",
   "nas.mv.msg.note.dsstays": "{0} stays: {1}",
   "nas.mv.msg.note.apply": "Applying the settings: {0}",
+  "nas.mv.msg.sync.twice": "This keelNAS already keeps itself in sync from that one into this storage (sync {0}).",
+  "nas.mv.msg.sync.taken": "{0} is already kept in sync by sync {1}.",
+  "nas.mv.msg.sync.nocommon": "{0} is here already and has no snapshot in common with the source: leave it out, or remove it here first.",
+  "nas.mv.msg.sync.lun": "{0} is an iSCSI target here: remove the target here first.",
+  "nas.mv.msg.sync.adopt": "{0} is here already. It can go on from {1}: what was changed here since is rolled back and {2} newer snapshots here are destroyed. Tick the box below to allow it.",
+  "nas.mv.msg.note.kept": "Kept in sync from here on (sync {0}).",
+  "nas.sy.title": "Keep in sync: this keelNAS as another one's backup",
+  "nas.sy.what": "This keelNAS fetches the other one's shares and snapshots on a schedule and keeps them read-only. Nothing of it is shared here. If the other keelNAS is lost, \"Make this the main one\" turns the copies into shares with the same names and lists.",
+  "nas.sy.new": "Keep in sync…",
+  "nas.sy.none": "Not keeping in sync from any keelNAS.",
+  "nas.sy.source": "From",
+  "nas.sy.schedule": "When",
+  "nas.sy.daily": "Every day at {0}",
+  "nas.sy.every": "Every {0} h",
+  "nas.sy.hourly": "Every hour",
+  "nas.sy.state": "State",
+  "nas.sy.last": "Last complete",
+  "nas.sy.never": "never",
+  "nas.sy.running": "running, {0}",
+  "nas.sy.ok": "in sync",
+  "nas.sy.failed": "failed",
+  "nas.sy.paused": "paused",
+  "nas.sy.run": "Sync now",
+  "nas.sy.settings": "Settings",
+  "nas.sy.details": "Datasets",
+  "nas.sy.promote": "Make this the main one…",
+  "nas.sy.stop": "Stop…",
+  "nas.sy.token": "Token line of the other keelNAS",
+  "nas.sy.tokhint": "Made on the other keelNAS: Moving → Let another keelNAS fetch from here → New token. Keep the token there for as long as this sync runs.",
+  "nas.sy.check": "Check",
+  "nas.sy.start": "Start keeping in sync",
+  "nas.sy.mode.new": "new: {0} to fetch",
+  "nas.sy.mode.adopt": "here already: goes on from {0}",
+  "nas.sy.adoptbox": "Roll the datasets that are here already back to the common snapshot (changes and newer snapshots here are lost; their shares here are removed)",
+  "nas.sy.follow": "Shares made later on the other keelNAS join by themselves",
+  "nas.sy.sched.day": "Once a day",
+  "nas.sy.sched.n": "Every N hours",
+  "nas.sy.schedhint": "Runs five minutes past the hour (UTC: 17:00 UTC is 02:00 in Japan); after a failure it tries again every hour. A storage check running at the same time only makes it slower.",
+  "nas.sy.keep": "What stays here",
+  "nas.sy.keep.hourly": "Hourly snapshots (newest)",
+  "nas.sy.keep.days": "Daily and weekly snapshots (days)",
+  "nas.sy.keep.months": "First snapshot of each month (months)",
+  "nas.sy.keephint": "This is this keelNAS's own rule: it can keep more than the other one, and no sync changes it. Snapshots made by hand on the other keelNAS always stay.",
+  "nas.sy.pausedbox": "Paused (no runs, no alerts)",
+  "nas.sy.ds": "Dataset here",
+  "nas.sy.point": "In sync as of",
+  "nas.sy.behind": "Behind",
+  "nas.sy.behindv": "{0} snapshots, {1}",
+  "nas.sy.behind0": "nothing",
+  "nas.sy.gone": "no longer on the source",
+  "nas.sy.drop": "Leave out",
+  "nas.sy.dropq": "Leave {0} out of the sync? Its copy here stays as it is (read-only). It is not taken again by itself.",
+  "nas.sy.untracked": "Shares on the other keelNAS that are not in this sync:",
+  "nas.sy.add": "Add",
+  "nas.sy.nosrc": "The other keelNAS does not answer: {0}",
+  "nas.sy.promotetitle": "Make this keelNAS the main one for {0}'s data",
+  "nas.sy.promotewhat": "The copies become read-write shares of this keelNAS with the names and lists the other one had at the last sync; syncing stops. Do it only when the other keelNAS no longer serves these shares: first disconnect the users there, then \"Sync now\", then this. iSCSI targets must be switched off there first.",
+  "nas.sy.force": "The other keelNAS is gone or cannot be brought up to date: take the copy as it is",
+  "nas.sy.names": "Also answer to the other keelNAS's names on the network ({0})",
+  "nas.sy.promotego": "Make this the main one",
+  "nas.sy.promoted": "This keelNAS is the main one now: {0} datasets.",
+  "nas.sy.stoptitle": "Stop keeping in sync from {0}",
+  "nas.sy.stopwhat": "The copies stay here read-only with their snapshots, unless you tick the box.",
+  "nas.sy.destroy": "Destroy the copies this sync made here",
+  "nas.sy.stopgo": "Stop",
+  "nas.sy.keepmove": "Keep in sync…",
+  "nas.sy.keepmoveq": "Keep these datasets in sync from {0} instead of finishing the move? They stay read-only and are not shared here; this keelNAS fetches the changes every day (the schedule can be changed afterwards).",
+  "nas.sy.served": "Backed up by",
+  "nas.sy.servedrow": "{0}: last fetched {1}, {2} datasets",
+  "nas.sy.old": "This keelNAS is too old to keep in sync: upgrade it.",
   "nas.mv.p.remapping": "remapping the owners",
   "nas.mv.remap": "After the move, give the files to the users here (remap the owners)",
   "nas.mv.remaphint": "The two keelNAS numbered their users on their own, so the same person has another number here. With this tick, Finish first changes the owner and the permission entries of every file to the numbers here, and only then do the shares go live.",
@@ -1568,6 +1638,76 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} 留在这里：{2}",
   "nas.mv.msg.note.dsstays": "{0} 留着：{1}",
   "nas.mv.msg.note.apply": "应用设置时：{0}",
+  "nas.mv.msg.sync.twice": "这台 keelNAS 已经在把那一台同步到这个存储里了（同步 {0}）。",
+  "nas.mv.msg.sync.taken": "{0} 已经在同步 {1} 里。",
+  "nas.mv.msg.sync.nocommon": "这里已经有 {0}，和源没有共同的快照：不带它，或者先把这里的删掉。",
+  "nas.mv.msg.sync.lun": "{0} 在这里是 iSCSI 目标：先把这里的目标删掉。",
+  "nas.mv.msg.sync.adopt": "这里已经有 {0}。可以从 {1} 接着同步：这里在那以后改的内容回退，这里更新的 {2} 个快照删掉。勾上下面的框才做。",
+  "nas.mv.msg.note.kept": "从这里起保持同步（同步 {0}）。",
+  "nas.sy.title": "保持同步：这台 keelNAS 当另一台的备份",
+  "nas.sy.what": "这台 keelNAS 按时间表把另一台的共享和快照取过来，只读保存。这里不把它们共享出去。那一台没了的时候，“转为主”把这些副本变成同名、同名单的共享。",
+  "nas.sy.new": "新的同步…",
+  "nas.sy.none": "没有在同步任何 keelNAS。",
+  "nas.sy.source": "从",
+  "nas.sy.schedule": "时间",
+  "nas.sy.daily": "每天 {0}",
+  "nas.sy.every": "每 {0} 小时",
+  "nas.sy.hourly": "每小时",
+  "nas.sy.state": "状态",
+  "nas.sy.last": "上次完整同步",
+  "nas.sy.never": "还没有",
+  "nas.sy.running": "正在同步，{0}",
+  "nas.sy.ok": "正常",
+  "nas.sy.failed": "失败",
+  "nas.sy.paused": "已暂停",
+  "nas.sy.run": "立即同步",
+  "nas.sy.settings": "设置",
+  "nas.sy.details": "数据集",
+  "nas.sy.promote": "转为主…",
+  "nas.sy.stop": "停止同步…",
+  "nas.sy.token": "另一台 keelNAS 的令牌",
+  "nas.sy.tokhint": "在另一台 keelNAS 上生成：搬迁 → 让另一台 keelNAS 来取 → 新的令牌。同步期间那边的令牌要一直留着。",
+  "nas.sy.check": "检查",
+  "nas.sy.start": "开始同步",
+  "nas.sy.mode.new": "新的：要取 {0}",
+  "nas.sy.mode.adopt": "这里已有：从 {0} 接着来",
+  "nas.sy.adoptbox": "把这里已有的数据集回退到共同的快照（这里以后改的内容和更新的快照丢掉；这里对应的共享删掉）",
+  "nas.sy.follow": "那边以后新建的共享自动加入",
+  "nas.sy.sched.day": "每天一次",
+  "nas.sy.sched.n": "每 N 小时",
+  "nas.sy.schedhint": "整点过 5 分开始（UTC：17:00 UTC 是日本的 02:00）；失败后每小时再试。和巡检同时跑只会慢一些，不会失败。",
+  "nas.sy.keep": "这里保留",
+  "nas.sy.keep.hourly": "每小时的快照（最新的几个）",
+  "nas.sy.keep.days": "每天、每周的快照（天）",
+  "nas.sy.keep.months": "每月第一个快照（月）",
+  "nas.sy.keephint": "这是这台 keelNAS 自己的规则：可以比那一台留得久，同步不会改它。那边手动打的快照一直留着。",
+  "nas.sy.pausedbox": "暂停（不同步，也不告警）",
+  "nas.sy.ds": "这里的数据集",
+  "nas.sy.point": "同步到",
+  "nas.sy.behind": "落后",
+  "nas.sy.behindv": "{0} 个快照，{1}",
+  "nas.sy.behind0": "没有",
+  "nas.sy.gone": "源上已经没有",
+  "nas.sy.drop": "不再同步",
+  "nas.sy.dropq": "不再同步 {0}？这里的副本原样留着（只读），以后不会自己再加进来。",
+  "nas.sy.untracked": "那边有、这里没在同步的共享：",
+  "nas.sy.add": "加入",
+  "nas.sy.nosrc": "另一台 keelNAS 没有回答：{0}",
+  "nas.sy.promotetitle": "把这台 keelNAS 转为 {0} 的数据的主",
+  "nas.sy.promotewhat": "这些副本变成这台 keelNAS 上可读写的共享，名字和名单是上次同步时那边的；同步停止。只在那一台不再提供这些共享时做：先在那边断开用户，再“立即同步”，然后转。iSCSI 目标要先在那边停掉。",
+  "nas.sy.force": "那一台已经没了、或者追不平了：就按现在这份转",
+  "nas.sy.names": "同时接管那一台在局域网上的名字（{0}）",
+  "nas.sy.promotego": "转为主",
+  "nas.sy.promoted": "已转为主：{0} 个数据集。",
+  "nas.sy.stoptitle": "停止从 {0} 同步",
+  "nas.sy.stopwhat": "副本和快照留在这里（只读），除非勾上下面的框。",
+  "nas.sy.destroy": "把这个同步在这里建的副本删掉",
+  "nas.sy.stopgo": "停止同步",
+  "nas.sy.keepmove": "保持同步…",
+  "nas.sy.keepmoveq": "不结束搬迁，改为从 {0} 保持同步？数据集留在只读、这里不共享；这台 keelNAS 每天去取变化（时间表以后可以改）。",
+  "nas.sy.served": "备份到",
+  "nas.sy.servedrow": "{0}：上次来取 {1}，{2} 个数据集",
+  "nas.sy.old": "这台 keelNAS 太老，不能保持同步：先升级。",
   "nas.mv.p.remapping": "改属主中",
   "nas.mv.remap": "搬完后把属主对到这里的用户",
   "nas.mv.remaphint": "两台 keelNAS 各自给用户编号，同一个人在这里的号不一样。勾上以后，“结束”时先把每个文件的属主和权限条目改成这里的号，改完才开始提供共享。",
@@ -2363,6 +2503,76 @@ const words = {
   "nas.mv.msg.note.snapstays": "{0}@{1} はここに残ります：{2}",
   "nas.mv.msg.note.dsstays": "{0} は残ります：{1}",
   "nas.mv.msg.note.apply": "設定の適用：{0}",
+  "nas.mv.msg.sync.twice": "この keelNAS はすでにその keelNAS をこのストレージへ同期しています（同期 {0}）。",
+  "nas.mv.msg.sync.taken": "{0} はすでに同期 {1} に入っています。",
+  "nas.mv.msg.sync.nocommon": "{0} はすでにここにあり、ソースと共通のスナップショットがありません。外すか、先にここのものを削除してください。",
+  "nas.mv.msg.sync.lun": "{0} はここで iSCSI ターゲットです。先にここのターゲットを削除してください。",
+  "nas.mv.msg.sync.adopt": "{0} はすでにここにあります。{1} から続けられます。それ以降ここで変更した内容は巻き戻され、ここの新しいスナップショット {2} 個は削除されます。下のチェックで許可してください。",
+  "nas.mv.msg.note.kept": "ここから同期を続けます（同期 {0}）。",
+  "nas.sy.title": "同期を保つ：この keelNAS を別の keelNAS のバックアップにする",
+  "nas.sy.what": "この keelNAS は別の keelNAS の共有とスナップショットを予定どおり取得し、読み取り専用で保管します。ここでは共有しません。相手が失われたとき、「メインにする」でコピーを同じ名前・同じ一覧の共有にします。",
+  "nas.sy.new": "同期を追加…",
+  "nas.sy.none": "同期している keelNAS はありません。",
+  "nas.sy.source": "同期元",
+  "nas.sy.schedule": "予定",
+  "nas.sy.daily": "毎日 {0}",
+  "nas.sy.every": "{0} 時間ごと",
+  "nas.sy.hourly": "毎時",
+  "nas.sy.state": "状態",
+  "nas.sy.last": "前回の完了",
+  "nas.sy.never": "まだ",
+  "nas.sy.running": "同期中、{0}",
+  "nas.sy.ok": "正常",
+  "nas.sy.failed": "失敗",
+  "nas.sy.paused": "一時停止",
+  "nas.sy.run": "今すぐ同期",
+  "nas.sy.settings": "設定",
+  "nas.sy.details": "データセット",
+  "nas.sy.promote": "メインにする…",
+  "nas.sy.stop": "同期をやめる…",
+  "nas.sy.token": "相手の keelNAS のトークン",
+  "nas.sy.tokhint": "相手の keelNAS で作成：移行 → 別の keelNAS に取得させる → 新しいトークン。同期している間、そのトークンは残しておいてください。",
+  "nas.sy.check": "確認",
+  "nas.sy.start": "同期を開始",
+  "nas.sy.mode.new": "新規：{0} を取得",
+  "nas.sy.mode.adopt": "既にあり：{0} から継続",
+  "nas.sy.adoptbox": "既にあるデータセットを共通スナップショットまで巻き戻す（以降の変更と新しいスナップショットは失われ、ここの共有は削除されます）",
+  "nas.sy.follow": "相手で後から作った共有も自動で加える",
+  "nas.sy.sched.day": "1 日 1 回",
+  "nas.sy.sched.n": "N 時間ごと",
+  "nas.sy.schedhint": "毎時 5 分に始まります（UTC：17:00 UTC は日本の 02:00）。失敗したら 1 時間ごとに再試行します。ストレージの検査と重なっても遅くなるだけです。",
+  "nas.sy.keep": "ここに残すもの",
+  "nas.sy.keep.hourly": "毎時スナップショット（新しい順）",
+  "nas.sy.keep.days": "日次・週次スナップショット（日数）",
+  "nas.sy.keep.months": "各月最初のスナップショット（月数）",
+  "nas.sy.keephint": "これはこの keelNAS 自身の規則です。相手より長く残せ、同期では変わりません。相手で手動で作ったスナップショットは常に残ります。",
+  "nas.sy.pausedbox": "一時停止（同期も警告もしない）",
+  "nas.sy.ds": "ここのデータセット",
+  "nas.sy.point": "同期時点",
+  "nas.sy.behind": "遅れ",
+  "nas.sy.behindv": "スナップショット {0} 個、{1}",
+  "nas.sy.behind0": "なし",
+  "nas.sy.gone": "同期元にはもうない",
+  "nas.sy.drop": "外す",
+  "nas.sy.dropq": "{0} を同期から外しますか？ここのコピーはそのまま（読み取り専用）残り、自動では戻りません。",
+  "nas.sy.untracked": "相手にあって同期していない共有：",
+  "nas.sy.add": "加える",
+  "nas.sy.nosrc": "相手の keelNAS が応答しません：{0}",
+  "nas.sy.promotetitle": "この keelNAS を {0} のデータのメインにする",
+  "nas.sy.promotewhat": "コピーはこの keelNAS の読み書きできる共有になり、名前と一覧は前回同期時の相手のものです。同期は止まります。相手がこれらの共有を提供しなくなったときだけ行ってください。先に相手で利用者を切断し、「今すぐ同期」してから実行します。iSCSI ターゲットは先に相手で止めてください。",
+  "nas.sy.force": "相手が失われた、または追いつけない：今のコピーのまま切り替える",
+  "nas.sy.names": "相手のネットワーク上の名前も引き継ぐ（{0}）",
+  "nas.sy.promotego": "メインにする",
+  "nas.sy.promoted": "メインになりました：データセット {0} 個。",
+  "nas.sy.stoptitle": "{0} からの同期をやめる",
+  "nas.sy.stopwhat": "チェックしない限り、コピーとスナップショットは読み取り専用でここに残ります。",
+  "nas.sy.destroy": "この同期がここに作ったコピーを削除する",
+  "nas.sy.stopgo": "やめる",
+  "nas.sy.keepmove": "同期を保つ…",
+  "nas.sy.keepmoveq": "移行を終了せず、{0} から同期を保ちますか？データセットは読み取り専用のままで、ここでは共有されません。この keelNAS が毎日変更を取得します（予定は後で変更できます）。",
+  "nas.sy.served": "バックアップ先",
+  "nas.sy.servedrow": "{0}：前回の取得 {1}、データセット {2} 個",
+  "nas.sy.old": "この keelNAS は古く、同期を保てません。アップグレードしてください。",
   "nas.mv.p.remapping": "所有者を変更中",
   "nas.mv.remap": "移行後に所有者をここのユーザーに合わせる",
   "nas.mv.remaphint": "2 台の keelNAS はそれぞれ独自にユーザー番号を付けるため、同じ人でもここでは番号が違います。チェックすると「完了」の時にまず全ファイルの所有者とアクセス権エントリをここの番号に変え、その後で共有を公開します。",
@@ -3879,6 +4089,7 @@ function MoveSource({ admin, tick }) {
   const port = d.listening ? d.listening.replace(/^.*:/, "") : d.port;
   return html`<div class="card"><${Head} title=${t("nas.mv.src")} label=${admin && t("nas.mv.newtok")} onNew=${() => setDlg({ kind: "new" })} />
     <p class="muted small">${t("nas.mv.srcwhat")}</p>
+    <${SyncServed} tick=${tick} />
     <p class="small mv-port">${d.listening ? html`<span class="badge ok">${t("nas.mv.openb")}</span> ${t("nas.mv.listening", port)}`
       : toks.length > 0 ? html`<span class="badge" style="color:var(--danger);border-color:var(--danger)">${t("nas.mv.closedb")}</span> ${t("nas.mv.notlistening", port)}`
       : html`<span class="badge">${t("nas.mv.closedb")}</span> ${t("nas.mv.closed", port)}`}</p>
@@ -4332,6 +4543,7 @@ function MoveActs({ m, onAct }) {
   const s = mvState(m);
   return html`<span class="nowrap">${s === "failed" && !m.running && html`<button class="btn primary" onClick=${() => onAct("continue", m)}>${t("nas.mv.continue")}</button>${" "}`}
     ${s === "received" && html`<button class="btn primary" onClick=${() => onAct("finish", m)}>${t(m.mode === "pick" ? "nas.mv.f.finish" : "nas.mv.finish")}</button>${" "}`}
+    ${s === "received" && m.mode !== "pick" && html`<button class="btn" onClick=${() => onAct("keep", m)}>${t("nas.sy.keepmove")}</button>${" "}`}
     ${(s === "running" || s === "failed" || s === "received" || s === "selecting") && html`<button class="btn danger" onClick=${() => onAct("cancel", m)}>${t("nas.mv.cancel")}</button>${" "}`}
     ${(s === "done" || s === "cancelled") && html`<button class="btn" onClick=${() => onAct("forget", m)}>${t("nas.mv.forget")}</button>`}</span>`;
 }
@@ -4388,6 +4600,10 @@ function Moves({ admin, tick }) {
         await api("POST", p + "/finish");
         toast(t("nas.mv.finished"));
       }
+      if (what === "keep") {
+        if (!await ask(t("nas.sy.keepmoveq", m.source.name))) return;
+        await api("POST", p + "/keep", {});
+      }
       if (what === "forget") {
         await api("DELETE", p);
         setDlg((x) => (x && x.id === m.id ? null : x));
@@ -4417,6 +4633,192 @@ function Moves({ admin, tick }) {
         : view.state === "selecting" && admin ? html`<${MoveSelect} key=${view.id} m=${view} pools=${pools} onStarted=${reload} onAct=${act} />`
         : html`<${MovePickView} m=${view} onAct=${admin ? act : null} />`}<//>`}
   </div>`;
+}
+
+// ---- keeping in sync (docs/18): this keelNAS as another one's backup ----
+
+const sySched = (j) => (j.every === 0 ? t("nas.sy.daily", hourUTC(j.hour)) : j.every === 1 ? t("nas.sy.hourly") : t("nas.sy.every", j.every));
+const syBadge = (j) => (j.running ? html`<span class="badge">${t("nas.sy.running", gib(j.moved))}</span>` : j.paused ? html`<span class="badge">${t("nas.sy.paused")}</span>`
+  : j.status.error ? html`<span class="badge" style="color:var(--danger);border-color:var(--danger)">${t("nas.sy.failed")}</span>` : html`<span class="badge ok">${t("nas.sy.ok")}</span>`);
+
+// SyncSched: the schedule's two inputs (once a day at an hour, or every N hours).
+function SyncSched({ every, hour, setEvery, setHour }) {
+  return html`<label>${t("nas.sy.schedule")}<select value=${every} onChange=${(e) => setEvery(e.target.value)}>
+      <option value="0">${t("nas.sy.sched.day")}</option>${[1, 2, 3, 4, 6, 8, 12].map((n) => html`<option value=${n}>${n === 1 ? t("nas.sy.hourly") : t("nas.sy.every", n)}</option>`)}</select></label>
+    ${String(every) === "0" && html`<label>${t("nas.bk.hour")}<select value=${hour} onChange=${(e) => setHour(e.target.value)}>${Array.from({ length: 24 }, (_, h) => html`<option value=${h}>${hourUTC(h)}</option>`)}</select></label>`}
+    <p class="muted small">${t("nas.sy.schedhint")}</p>`;
+}
+
+function SyncNew({ pools, onClose, onDone }) {
+  const [tok, setTok] = useState("");
+  const [pool, setPool] = useState(pools[0] ? pools[0].name : "");
+  const [plan, setPlan] = useState(null);
+  const [adopt, setAdopt] = useState(false);
+  const [follow, setFollow] = useState(true);
+  const [every, setEvery] = useState("0");
+  const [hour, setHour] = useState("17");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const body = () => ({ token: tok.trim(), pool, adopt, follow, every: Number(every), hour: Number(hour) });
+  const check = async (e) => {
+    if (e) e.preventDefault();
+    setBusy(true); setErr("");
+    try { setPlan(await api("POST", NB + "/sync/plan", body())); } catch (x) { setErr(x.status === 404 ? t("nas.sy.old") : x.message); setPlan(null); } finally { setBusy(false); }
+  };
+  useEffect(() => { if (plan) check(); }, [adopt]);
+  const start = async () => {
+    setBusy(true); setErr("");
+    try { await api("POST", NB + "/syncs", body()); onDone(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const anyAdopt = plan && plan.items.some((it) => it.mode === "adopt");
+  return html`<${Dialog} title=${t("nas.sy.title")} onClose=${onClose} wide=${true}><div class="stack">
+    <form class="stack" onSubmit=${check}>
+      <label>${t("nas.sy.token")}<textarea rows="3" required spellcheck="false" class="mono" value=${tok} onInput=${(e) => { setTok(e.target.value); setPlan(null); }}></textarea></label>
+      <p class="muted small">${t("nas.sy.tokhint")}</p>
+      ${pools.length > 1 && html`<label>${t("nas.bk.pool")}<select value=${pool} onChange=${(e) => { setPool(e.target.value); setPlan(null); }}>${pools.map((p, i) => html`<option value=${p.name}>${t("nas.storagen", i + 1)}</option>`)}</select></label>`}
+      ${!plan && html`<div class="actions"><button type="submit" class="primary" disabled=${busy || !tok.trim()}>${t("nas.sy.check")}</button>${busy && html`<${Spinner} small=${true} />`}</div>`}
+    </form>
+    ${err && html`<p class="error">${err}</p>`}
+    ${plan && html`<div class="small"><b>${plan.source.name}</b> <span class="muted">keelNAS ${plan.source.version} · ${plan.source.host}:${plan.source.port}</span>
+        <div class="muted">${t("nas.mv.of", gib(plan.need), gib(plan.free))}</div></div>
+      <div class="table-wrap"><table class="data plain"><thead><tr><th>${t("nas.mv.from")}</th><th>${t("nas.mv.what")}</th><th></th></tr></thead>
+        <tbody>${plan.items.map((it) => html`<tr><td class="mono small">${it.source}</td><td>${mvKind(it)}</td>
+          <td class="small">${it.mode === "adopt" ? t("nas.sy.mode.adopt", it.common) : t("nas.sy.mode.new", gib(it.estimate))}</td></tr>`)}</tbody></table></div>
+      ${plan.problems.length > 0 && html`<ul class="error small" style=${mvList}>${plan.problems.map((x) => html`<li>${mvMsg(x)}</li>`)}</ul>`}
+      ${(plan.notes || []).length > 0 && html`<ul class="muted small" style=${mvList}>${plan.notes.map((x) => html`<li>${mvMsg(x)}</li>`)}</ul>`}
+      ${anyAdopt && html`<label class="check"><input type="checkbox" checked=${adopt} onChange=${(e) => setAdopt(e.target.checked)} /> ${t("nas.sy.adoptbox")}</label>`}
+      <${SyncSched} every=${every} hour=${hour} setEvery=${setEvery} setHour=${setHour} />
+      <label class="check"><input type="checkbox" checked=${follow} onChange=${(e) => setFollow(e.target.checked)} /> ${t("nas.sy.follow")}</label>
+      <div class="actions"><button class="primary" disabled=${busy || !plan.ok} onClick=${start}>${t("nas.sy.start")}</button>${busy && html`<${Spinner} small=${true} />`}</div>`}
+  </div><//>`;
+}
+
+function SyncEdit({ j, onClose, onDone }) {
+  const [every, setEvery] = useState(String(j.every));
+  const [hour, setHour] = useState(String(j.hour));
+  const [follow, setFollow] = useState(!!j.follow);
+  const [paused, setPaused] = useState(!!j.paused);
+  const [kh, setKh] = useState(String(j.keep.hourly));
+  const [kd, setKd] = useState(String(j.keep.days));
+  const [km, setKm] = useState(String(j.keep.months));
+  const save = async () => {
+    await api("PUT", NB + "/syncs/" + enc(j.id), { every: Number(every), hour: Number(hour), follow, paused, keep: { hourly: Number(kh), days: Number(kd), months: Number(km) } });
+    onDone();
+  };
+  return html`<${FormDialog} title=${j.source.name || j.source.host} submit=${t("nas.save")} onSubmit=${save} onClose=${onClose}>
+    <${SyncSched} every=${every} hour=${hour} setEvery=${setEvery} setHour=${setHour} />
+    <label class="check"><input type="checkbox" checked=${follow} onChange=${(e) => setFollow(e.target.checked)} /> ${t("nas.sy.follow")}</label>
+    <label class="check"><input type="checkbox" checked=${paused} onChange=${(e) => setPaused(e.target.checked)} /> ${t("nas.sy.pausedbox")}</label>
+    <b class="small">${t("nas.sy.keep")}</b>
+    <label>${t("nas.sy.keep.hourly")}<input type="number" min="0" max="10000" required value=${kh} onInput=${(e) => setKh(e.target.value)} /></label>
+    <label>${t("nas.sy.keep.days")}<input type="number" min="1" max="36500" required value=${kd} onInput=${(e) => setKd(e.target.value)} /></label>
+    <label>${t("nas.sy.keep.months")}<input type="number" min="0" max="1200" required value=${km} onInput=${(e) => setKm(e.target.value)} /></label>
+    <p class="muted small">${t("nas.sy.keephint")}</p>
+  <//>`;
+}
+
+function SyncPromote({ j, onClose, onDone }) {
+  const [force, setForce] = useState(false);
+  const [nm, setNm] = useState(false);
+  const save = async () => {
+    const r = await api("POST", NB + "/syncs/" + enc(j.id) + "/promote", { force, names: nm });
+    toast(t("nas.sy.promoted", r.datasets) + ((r.notes || []).length ? " " + r.notes.join("; ") : "") + ((r.passwords_needed || []).length ? " " + t("nas.mv.pwlist", r.passwords_needed.join(", ")) : ""), 15000);
+    onDone();
+  };
+  return html`<${FormDialog} title=${t("nas.sy.promotetitle", j.source.name || j.source.host)} submit=${t("nas.sy.promotego")} onSubmit=${save} onClose=${onClose}>
+    <p class="small">${t("nas.sy.promotewhat")}</p>
+    ${j.behind_error && html`<p class="warn small">${t("nas.sy.nosrc", j.behind_error)}</p>`}
+    <label class="check"><input type="checkbox" checked=${force} onChange=${(e) => setForce(e.target.checked)} /> ${t("nas.sy.force")}</label>
+    ${(j.source_names || []).length > 0 && html`<label class="check"><input type="checkbox" checked=${nm} onChange=${(e) => setNm(e.target.checked)} /> ${t("nas.sy.names", j.source_names.join(", "))}</label>`}
+  <//>`;
+}
+
+function SyncStop({ j, onClose, onDone }) {
+  const [destroy, setDestroy] = useState(false);
+  const save = async () => { await api("DELETE", NB + "/syncs/" + enc(j.id) + (destroy ? "?destroy=1" : "")); onDone(); };
+  return html`<${FormDialog} title=${t("nas.sy.stoptitle", j.source.name || j.source.host)} submit=${t("nas.sy.stopgo")} onSubmit=${save} onClose=${onClose}>
+    <p class="small">${t("nas.sy.stopwhat")}</p>
+    <label class="check"><input type="checkbox" checked=${destroy} onChange=${(e) => setDestroy(e.target.checked)} /> ${t("nas.sy.destroy")}</label>
+  <//>`;
+}
+
+// SyncItems: a job's datasets: where each one is, how far behind, what went wrong.
+function SyncItems({ j, admin, onAct }) {
+  const un = j.status.untracked || [];
+  return html`<div class="stack">
+    <p class="small muted">${j.source.host}:${j.source.port} · keelNAS ${j.source.version} · ${sySched(j)}</p>
+    ${j.status.error && html`<p class="error small">${j.status.error}</p>`}
+    ${j.behind_error && html`<p class="warn small">${t("nas.sy.nosrc", j.behind_error)}</p>`}
+    <div class="table-wrap"><table class="data plain"><thead><tr><th>${t("nas.sy.ds")}</th><th>${t("nas.mv.what")}</th><th>${t("nas.sy.point")}</th><th>${t("nas.sy.behind")}</th><th></th></tr></thead>
+      <tbody>${j.items.map((it) => html`<tr><td class="mono small">${it.target}</td><td>${mvKind(it)}${it.gone ? html` <span class="badge">${t("nas.sy.gone")}</span>` : ""}</td>
+        <td>${it.at ? fmtTime(it.at) : t("nas.sy.never")}${it.error && html`<div class="error small">${it.error}</div>`}</td>
+        <td class="small">${it.behind ? (it.behind.snapshots === 0 && it.behind.written === 0 ? t("nas.sy.behind0") : t("nas.sy.behindv", it.behind.snapshots, gib(it.behind.written))) : "–"}</td>
+        <td>${admin && html`<button class="btn" onClick=${() => onAct("drop", j, it)}>${t("nas.sy.drop")}</button>`}</td></tr>`)}</tbody></table></div>
+    ${un.length > 0 && html`<div class="warn small">${t("nas.sy.untracked")}
+      <ul>${un.map((n) => html`<li><span class="mono">${n}</span> ${admin && html`<button class="btn" onClick=${() => onAct("add", j, n)}>${t("nas.sy.add")}</button>`}</li>`)}</ul></div>`}
+  </div>`;
+}
+
+function Syncs({ admin, tick }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [dlg, setDlg] = useState(null);
+  const [pools, setPools] = useState([]);
+  const [k, setK] = useState(0);
+  const reload = () => setK((x) => x + 1);
+  useEffect(() => {
+    api("GET", NB + "/syncs?behind=1").then((r) => { setD(r.syncs || []); setErr(null); }).catch(setErr);
+    api("GET", NB + "/status").then((r) => setPools(r.pools || [])).catch(() => {});
+  }, [k, tick]);
+  const busy = !!d && d.some((j) => j.running);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const id = setInterval(reload, 3000);
+    return () => clearInterval(id);
+  }, [busy]);
+  if (err) return err.status === 404 ? null : html`<div class="card"><h3>${t("nas.sy.title")}</h3><p class="error">${err.message}</p></div>`;
+  if (!d) return html`<${Spinner} />`;
+  const act = async (what, j, arg) => {
+    const p = NB + "/syncs/" + enc(j.id);
+    try {
+      if (what === "run") await api("POST", p + "/run");
+      if (what === "drop") {
+        if (!await ask(t("nas.sy.dropq", arg.target))) return;
+        await api("DELETE", p + "/items?source=" + enc(arg.source));
+      }
+      if (what === "add") await api("POST", p + "/items", { source: arg });
+    } catch (e) { fail(e); }
+    reload();
+  };
+  const cur = dlg && dlg.id && d.find((j) => j.id === dlg.id);
+  const done = () => { setDlg(null); reload(); };
+  return html`<div class="card"><${Head} title=${t("nas.sy.title")} label=${admin && pools.length > 0 && t("nas.sy.new")} onNew=${() => setDlg({ kind: "new" })} />
+    <p class="muted small">${t("nas.sy.what")}</p>
+    ${d.length === 0 ? html`<p class="muted">${t("nas.sy.none")}</p>` : html`<div class="table-wrap"><table class="data plain sy-jobs">
+      <thead><tr><th>${t("nas.sy.source")}</th><th>${t("nas.sy.schedule")}</th><th>${t("nas.sy.state")}</th><th>${t("nas.sy.last")}</th><th></th></tr></thead>
+      <tbody>${d.map((j) => html`<tr>
+        <td><b>${j.source.name}</b> <span class="muted small">${j.source.host}</span></td><td>${sySched(j)}</td>
+        <td>${syBadge(j)}${j.status.error && html`<div class="error small">${j.status.error}</div>`}</td>
+        <td>${j.status.last_at ? fmtTime(j.status.last_at) : t("nas.sy.never")}</td>
+        <td class="nowrap"><button class="btn" onClick=${() => setDlg({ kind: "items", id: j.id })}>${t("nas.sy.details")} (${j.items.length})</button>${" "}
+          ${admin && html`<button class="btn primary" disabled=${j.running} onClick=${() => act("run", j)}>${t("nas.sy.run")}</button>${" "}
+            <button class="btn" onClick=${() => setDlg({ kind: "edit", id: j.id })}>${t("nas.sy.settings")}</button>${" "}
+            <button class="btn" disabled=${j.running} onClick=${() => setDlg({ kind: "promote", id: j.id })}>${t("nas.sy.promote")}</button>${" "}
+            <button class="btn danger" onClick=${() => setDlg({ kind: "stop", id: j.id })}>${t("nas.sy.stop")}</button>`}</td></tr>`)}</tbody></table></div>`}
+    ${dlg && dlg.kind === "new" && html`<${SyncNew} pools=${pools} onClose=${() => setDlg(null)} onDone=${done} />`}
+    ${cur && dlg.kind === "items" && html`<${Dialog} title=${cur.source.name || cur.source.host} onClose=${() => setDlg(null)} wide=${true}><${SyncItems} j=${cur} admin=${admin} onAct=${act} /><//>`}
+    ${cur && dlg.kind === "edit" && html`<${SyncEdit} j=${cur} onClose=${() => setDlg(null)} onDone=${done} />`}
+    ${cur && dlg.kind === "promote" && html`<${SyncPromote} j=${cur} onClose=${() => setDlg(null)} onDone=${done} />`}
+    ${cur && dlg.kind === "stop" && html`<${SyncStop} j=${cur} onClose=${() => setDlg(null)} onDone=${done} />`}
+  </div>`;
+}
+
+// SyncServed: on the source: which keelNAS keep themselves in sync from this one (docs/18 §3.6).
+function SyncServed({ tick }) {
+  const [l, setL] = useState([]);
+  useEffect(() => { api("GET", NB + "/sync/served").then((r) => setL(r.served || [])).catch(() => setL([])); }, [tick]);
+  if (l.length === 0) return null;
+  return html`<p class="small sy-served"><b>${t("nas.sy.served")}</b> ${l.map((x) => html`<span>${t("nas.sy.servedrow", x.name || x.token, fmtTime(x.at), x.datasets)}${" "}</span>`)}</p>`;
 }
 
 // ---- keelView (docs/17): the photo service, its code, the devices ----
@@ -4542,7 +4944,7 @@ export default function Page({ base, tab, here, admin, info, st, tick, bump }) {
     ${tab === "iscsi" && html`<${LUNs} admin=${admin} tick=${tick} />`}
     ${tab === "network" && html`<${Net} admin=${admin} />`}
     ${tab === "backups" && html`<${Backups} admin=${admin} tick=${tick} />`}
-    ${tab === "move" && html`<${Moves} admin=${admin} tick=${tick} /><${MoveSource} admin=${admin} tick=${tick} />`}
+    ${tab === "move" && html`<${Syncs} admin=${admin} tick=${tick} /><${Moves} admin=${admin} tick=${tick} /><${MoveSource} admin=${admin} tick=${tick} />`}
     ${tab === "view" && html`<${View} admin=${admin} />`}
   </div>`;
 }

@@ -58,6 +58,7 @@ func (s *Server) Tick(t time.Time, force, only []string) TickResult {
 	if only == nil {
 		s.guestsTick()  // folders.go
 		s.backupTick(t) // backuppull.go
+		s.syncTick(t)   // syncdst.go
 		s.moveListen()  // movesrc.go: a listen that failed is tried again
 		s.viewListen()  // view.go: the same
 		if t.Minute() == 7 {

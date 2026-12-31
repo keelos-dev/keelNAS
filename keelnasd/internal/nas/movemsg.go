@@ -70,6 +70,13 @@ var moveMsgs = map[string]string{
 	"note.apply":     "apply: %s",
 	"remap.entries":  "remapping %s: %s entries could not be changed: %s",
 	"remap.nosnap":   "remapping %s was cut off and its snapshot %s is gone: it cannot be walked again safely",
+	// keeping in sync (syncdst.go)
+	"sync.twice":    "this keelNAS keeps itself in sync from that source into this storage already (sync %s)",
+	"sync.taken":    "%s is kept in sync by sync %s already",
+	"sync.nocommon": "%s is here already and has no snapshot in common with the source: leave it out, or remove it here first",
+	"sync.lun":      "%s is an iSCSI target here: remove the target here first",
+	"sync.adopt":    "%s is here already: it can go on from %s, which rolls back what was changed here since and destroys %s newer snapshots here (confirm with adopt)",
+	"note.kept":     "kept in sync from here on (sync %s)",
 	// mode 2, the plan
 	"pick.badpath":   "bad path %s: pick directories or files below the share's top",
 	"pick.nothing":   "nothing picked",

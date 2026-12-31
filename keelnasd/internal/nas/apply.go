@@ -42,8 +42,11 @@ type Server struct {
 	mvl      moveListener // the port other keelNAS take data from (movesrc.go)
 	view     viewRT       // the photo service for keelView (view.go)
 	mv       mvRuntime    // moves from another keelNAS (movedst.go)
+	sy       syRuntime    // keeping in sync from another keelNAS (syncdst.go)
+	sv       svRuntime    // who keeps itself in sync from this one (syncsrc.go)
 	mvsz     mvSizesRT    // the sizes of the snapshots moves read files from (movepicksrc.go)
 	syncJobs bool         // tests: a job is finished when its POST answers
+	noApply  bool         // real-ZFS tests: commit saves the state and applies nothing
 	// guests: per share, the names that are only in a folder's list (folders.go), as the last
 	// apply found them; under mu
 	guests map[string][]string
@@ -574,6 +577,9 @@ func (s *Server) commit(st *State) ([]string, error) {
 		return nil, err
 	}
 	s.st = st
+	if s.noApply {
+		return nil, nil
+	}
 	return s.applyLocked(), nil
 }
 

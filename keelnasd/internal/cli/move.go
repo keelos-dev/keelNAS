@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -75,6 +76,26 @@ func (c *CLI) move(a args, sub string) error {
 			return c.call("POST", "/v1/move/plan", body, c.printMovePlan)
 		}
 		return c.call("POST", "/v1/moves", body, c.printMove)
+	case "keep":
+		if err := need(2); err != nil {
+			return err
+		}
+		body := map[string]any{}
+		for _, k := range []string{"every", "hour"} {
+			if v, ok := a.flags[k]; ok {
+				n, err := strconv.Atoi(v)
+				if err != nil {
+					return fmt.Errorf("--%s: a number", k)
+				}
+				body[k] = n
+			}
+		}
+		return c.call("POST", "/v1/moves/"+id()+"/keep", body, func(b []byte) error {
+			var j syncJob
+			json.Unmarshal(b, &j)
+			c.printSync(j)
+			return nil
+		})
 	case "", "list":
 		return c.get("/v1/moves", c.printMoves)
 	case "status":
